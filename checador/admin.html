@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="stylesheet" href="../fonts.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Panel Gerencial - Checador</title>
+  <title>Panel Gerencial - Turnos</title>
   <link rel="icon" type="image/svg+xml" href="./admin.svg">
   
   <!-- SEGURIDAD: Content Security Policy + Referrer -->
@@ -84,6 +84,18 @@
     .dark .glass-dropdown {
         background: rgba(15, 23, 42, 0.96);
     }
+
+    .report-detail-panel {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease-out, opacity 0.25s ease-out;
+        opacity: 0;
+    }
+    .report-detail-panel.open {
+        max-height: 1200px;
+        opacity: 1;
+        transition: max-height 0.4s ease-in, opacity 0.3s ease-in;
+    }
   </style>
 </head>
 <body class="h-full bg-app-bg dark:bg-darkapp-bg text-app-title dark:text-darkapp-title font-sans overflow-hidden antialiased relative transition-colors duration-200">
@@ -145,7 +157,26 @@
       </div>
     </header>
 
-    <main class="px-5 flex-1 flex flex-col gap-4 mt-2">
+    <main class="px-5 flex-1 flex flex-col gap-4 mt-1">
+
+      <!-- Barra de Acción Rápida: Reporte de Incidencias (Incompletos & Retardos) -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="btnOpenIncidentsReport" onclick="openIncidentsReportModal()" class="w-full bg-app-card dark:bg-darkapp-card hover:bg-app-brand/5 dark:hover:bg-teal-500/10 active:scale-[0.99] border border-app-border/70 dark:border-darkapp-border/70 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer" title="Reporte de registros incompletos y retardos" aria-label="Reporte de registros incompletos y retardos">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-app-brand/10 dark:bg-teal-500/15 text-app-brand dark:text-teal-400 flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-search" class="w-5 h-5"></i>
+            </div>
+            <div class="text-left min-w-0">
+              <p class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">Reporte de incidencias</p>
+              <p class="text-[11px] text-app-sub dark:text-darkapp-sub truncate">Incompletos (&lt;4/4) · Tolerancias y retardos</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="incidentBadgeSummary" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-app-brand/10 dark:bg-teal-500/15 text-app-brand dark:text-teal-400">Ver</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-app-sub dark:text-darkapp-sub"></i>
+          </div>
+        </button>
+      </div>
 
       <!-- Banner de Estado Offline / Caché -->
       <div id="offlineBanner" class="hidden bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-medium">
@@ -197,6 +228,76 @@
     </main>
   </div>
 
+  <!-- MODAL: Reporte Completo de Registros Incompletos y Retardos (Glassmorphism) -->
+  <div id="modalIncidentsReport" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="absolute inset-0 blur-overlay" onclick="closeIncidentsReportModal()"></div>
+    <div class="glass-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl relative z-10 flex flex-col max-h-[90vh] overflow-hidden fade-in border border-white/40 dark:border-slate-700/60">
+      
+      <!-- Encabezado -->
+      <div class="px-5 pt-5 pb-3 border-b border-app-border/50 dark:border-slate-700/60 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-app-brand/10 dark:bg-teal-500/15 text-app-brand dark:text-teal-400 flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-search" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-base font-bold text-app-title dark:text-darkapp-title leading-tight truncate">Reporte de Incidencias</h3>
+              <p id="incidentsReportWeekSubtitle" class="text-[11px] font-medium text-app-sub dark:text-darkapp-sub mt-0.5 truncate">--/-- al --/--</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeIncidentsReportModal()" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer shrink-0" aria-label="Cerrar reporte">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Selector de Semana: Semana Actual / Semana Pasada -->
+        <div class="grid grid-cols-2 gap-1.5 mt-3.5 bg-app-bg/60 dark:bg-slate-800/50 p-1 rounded-xl border border-app-border/40 dark:border-slate-700/50">
+          <button type="button" id="weekFilterCurrent" onclick="setIncidentsReportWeekMode('current')" class="py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-app-brand/15 dark:bg-teal-500/20 text-app-brand dark:text-teal-400">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Semana actual</span>
+          </button>
+
+          <button type="button" id="weekFilterPrevious" onclick="setIncidentsReportWeekMode('previous')" class="py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title">
+            <i data-lucide="history" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Semana pasada</span>
+          </button>
+        </div>
+
+        <!-- Selector de Pestañas Mobile-First -->
+        <div class="grid grid-cols-2 gap-2 mt-2.5 bg-app-bg/80 dark:bg-slate-800/70 p-1 rounded-2xl">
+          <button type="button" id="tabIncidentsIncomplete" onclick="switchIncidentsTab('incomplete')" class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-sm">
+            <i data-lucide="clock-exclamation-point" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Incompletos</span>
+            <span id="badgeIncompleteCount" class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/15 text-rose-600 dark:text-rose-400">0</span>
+          </button>
+
+          <button type="button" id="tabIncidentsLate" onclick="switchIncidentsTab('late')" class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title">
+            <i data-lucide="clock-fading" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Tolerancia / Retardo</span>
+            <span id="badgeLateCount" class="px-1.5 py-0.2 rounded-full text-[10px] bg-orange-500/15 text-orange-600 dark:text-orange-400">0</span>
+          </button>
+        </div>
+
+        <!-- Leyenda compacta según pestaña -->
+        <div id="incidentsLegendHint" class="mt-2.5 text-[11px] text-app-sub dark:text-darkapp-sub flex items-center justify-between gap-2 px-0.5">
+          <span>Meta diaria: <strong>4/4 checadas</strong>. Toca un empleado para ver fechas y registros omitidos.</span>
+        </div>
+      </div>
+
+      <!-- Cuerpo Desplazable -->
+      <div id="incidentsReportBody" class="p-4 overflow-y-auto flex-1 space-y-2.5">
+        <!-- Contenido dinámico -->
+      </div>
+
+      <!-- Pie con Botón Ghost para Cerrar -->
+      <div class="px-5 py-3.5 border-t border-app-border/50 dark:border-slate-700/60 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeIncidentsReportModal()" class="w-full py-2.5 px-4 bg-transparent hover:bg-slate-500/10 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title font-bold rounded-xl text-xs transition-colors cursor-pointer">
+          Cerrar reporte
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Editor de Turnos Específicos (Glassmorphism) -->
   <div id="modalShiftEditor" class="fixed inset-0 z-[60] flex items-center justify-center p-4 hidden">
     <div class="absolute inset-0 blur-overlay" onclick="closeShiftEditorModal()"></div>
@@ -206,7 +307,7 @@
           <i data-lucide="square-pen" class="w-5 h-5 text-app-brand dark:text-teal-400"></i>
           <h3 class="text-base font-bold text-app-title dark:text-darkapp-title">Editor de turnos</h3>
         </div>
-        <button type="button" onclick="closeShiftEditorModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-app-bg/80 dark:bg-slate-800/80 rounded-full transition-colors cursor-pointer">
+        <button type="button" onclick="closeShiftEditorModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -284,7 +385,7 @@
           <i data-lucide="clock-plus" class="w-5 h-5 text-app-brand dark:text-teal-400"></i>
           <h3 class="text-base font-bold text-app-title dark:text-darkapp-title">Horas extras</h3>
         </div>
-        <button type="button" onclick="closeOvertimeModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-app-bg/80 dark:bg-slate-800/80 rounded-full transition-colors cursor-pointer">
+        <button type="button" onclick="closeOvertimeModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -389,7 +490,7 @@
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Descargar</span>
           </button>
-          <button type="button" onclick="closeWeeklyScheduleModal()" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-app-bg/80 dark:bg-slate-800/80 rounded-full transition-colors cursor-pointer">
+          <button type="button" onclick="closeWeeklyScheduleModal()" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
@@ -420,7 +521,7 @@
     <div class="glass-modal w-full max-w-sm rounded-3xl shadow-2xl relative z-10 p-6 fade-in border border-white/20 dark:border-slate-700/30">
       <div class="flex justify-between items-center mb-1">
         <h3 class="text-base font-bold text-app-title dark:text-darkapp-title">Editar Turno</h3>
-        <button type="button" onclick="closeEditShiftModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-app-bg dark:bg-slate-800 rounded-full transition-colors">
+        <button type="button" onclick="closeEditShiftModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -470,10 +571,10 @@
       </div>
 
       <div class="flex gap-2">
-        <button type="button" onclick="closeEditShiftModal()" class="flex-1 bg-transparent text-app-sub dark:text-darkapp-sub hover:bg-app-bg dark:hover:bg-slate-800 font-bold py-3 rounded-xl text-xs transition-colors">
+        <button type="button" onclick="closeEditShiftModal()" class="flex-1 bg-transparent text-app-sub dark:text-darkapp-sub hover:bg-slate-500/10 font-bold py-3 rounded-xl text-xs transition-colors cursor-pointer">
           Cancelar
         </button>
-        <button type="button" id="btnSaveShift" onclick="saveEditedShift()" class="flex-1 bg-transparent text-app-brand dark:text-teal-400 hover:bg-app-brand/10 dark:hover:bg-teal-500/10 font-bold py-3 rounded-xl text-xs transition-colors">
+        <button type="button" id="btnSaveShift" onclick="saveEditedShift()" class="flex-1 bg-transparent text-app-brand dark:text-teal-400 hover:bg-app-brand/10 dark:hover:bg-teal-500/10 font-bold py-3 rounded-xl text-xs transition-colors cursor-pointer">
           Guardar Cambios
         </button>
       </div>
@@ -486,7 +587,7 @@
     <div class="glass-modal w-full max-w-md rounded-3xl shadow-2xl relative z-10 p-5 fade-in border border-white/20 dark:border-slate-700/30">
       <div class="flex justify-between items-center mb-1">
         <h3 class="text-base font-bold text-app-title dark:text-darkapp-title">Actualizar Turnos por Excel</h3>
-        <button type="button" onclick="closeImportModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-app-bg dark:bg-slate-800 rounded-full transition-colors">
+        <button type="button" onclick="closeImportModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -500,6 +601,12 @@
       <input type="file" id="excelInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelFile(this.files[0])">
       
       <div id="importStatus" class="mt-4"></div>
+
+      <div class="flex items-center justify-end pt-3 mt-3 border-t border-app-border/40 dark:border-slate-700/50">
+        <button type="button" onclick="closeImportModal()" class="w-full py-2.5 px-4 bg-transparent hover:bg-slate-500/10 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title font-bold rounded-xl text-xs transition-colors cursor-pointer">
+          Cerrar
+        </button>
+      </div>
     </div>
   </div>
 
@@ -512,11 +619,16 @@
           <h3 class="text-base font-bold text-app-title dark:text-darkapp-title">Galería de Registros</h3>
           <p id="modalPhotosTitle" class="text-xs text-app-sub dark:text-darkapp-sub mt-0.5">Nombre del Miniser</p>
         </div>
-        <button type="button" onclick="closeGalleryModal()" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-app-bg dark:bg-slate-800 rounded-full transition-colors">
+        <button type="button" onclick="closeGalleryModal()" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title bg-transparent hover:bg-slate-500/10 rounded-full transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div id="modalPhotosContent" class="p-4 overflow-y-auto flex-1 bg-transparent space-y-6"></div>
+      <div class="px-5 py-3 border-t border-app-border/50 dark:border-slate-700/50 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closeGalleryModal()" class="w-full py-2 px-4 bg-transparent hover:bg-slate-500/10 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title font-bold rounded-xl text-xs transition-colors cursor-pointer">
+          Cerrar galería
+        </button>
+      </div>
     </div>
   </div>
 
@@ -684,6 +796,11 @@
     let activePopupTrigger = null;
     let currentLightboxData = { recordId: null, url: '', filename: 'registro.jpg' };
 
+    // Estado del Reporte de Incidencias
+    let currentIncidentsTab = 'incomplete';
+    let incidentsReportWeekMode = 'current'; // 'current' (semana actual) | 'previous' (semana pasada)
+    let expandedReportCards = new Set();
+
     // Estado para Editor de Turnos y Horas Extras
     const SHIFT_TEMPLATES_TABLE = 'turnos_especificos';
     const SHIFT_TEMPLATES_STORAGE_KEY = 'checador_shift_templates_v1';
@@ -703,6 +820,410 @@
     ];
     const DAYS_OF_WEEK = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
     const NON_WORK_SHIFTS = ['LIBRE', 'VACACIONES', 'CAPAC'];
+
+    // ============================================================================
+    // REPORTE DE INCIDENCIAS (REGISTROS INCOMPLETOS <4/4 Y TOLERANCIAS / RETARDOS)
+    // ============================================================================
+    function getIncidentsTargetWeekOffset() {
+      return incidentsReportWeekMode === 'previous' ? -1 : 0;
+    }
+
+    function buildIncidentsReportData() {
+      const targetOffset = getIncidentsTargetWeekOffset();
+      const { monday, sunday } = getWeekData(targetOffset);
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      const weekRecords = allRecords.filter(r => {
+        const rDate = new Date(r.date + 'T12:00:00');
+        return rDate >= monday && rDate <= sunday;
+      });
+
+      const incompleteEmployees = [];
+      const punctualityEmployees = [];
+
+      employees.forEach(emp => {
+        const empRecords = weekRecords.filter(r => r.employeeId === emp.id);
+        const empTurnos = emp.turnos || {};
+
+        const incompleteDays = [];
+        const entryPunctualityItems = [];
+
+        DAYS_OF_WEEK.forEach((dayName, index) => {
+          const targetDate = new Date(monday);
+          targetDate.setDate(monday.getDate() + index);
+          const targetMidnight = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+          const dateStr = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
+          const formattedDateShort = `${targetDate.getDate()} ${targetDate.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '')}`;
+
+          const isFutureDay = targetMidnight > todayMidnight;
+          if (isFutureDay) return;
+
+          const sched = empTurnos[dateStr];
+          const upperShift = sched && sched.startTime ? String(sched.startTime).trim().toUpperCase() : '';
+          const isNonWorkShift = upperShift !== '' && NON_WORK_SHIFTS.includes(upperShift);
+
+          const dayRecords = empRecords
+            .filter(r => r.date === dateStr)
+            .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+          // 1. Evaluar registros incompletos (al día son 4 registros: entry, lunch_out, lunch_in, exit)
+          // No se consideran días de descanso/vacaciones/capacitación sin registros
+          if (!isNonWorkShift && (dayRecords.length > 0 || targetMidnight < todayMidnight || (sched && sched.startTime))) {
+            const presentTypes = new Set(dayRecords.map(r => r.type));
+            const missingTypes = CHECK_TYPES.filter(t => !presentTypes.has(t.id));
+
+            if (dayRecords.length < 4 && missingTypes.length > 0) {
+              incompleteDays.push({
+                dateStr,
+                dayName,
+                dateLabel: formattedDateShort,
+                count: dayRecords.length,
+                totalExpected: 4,
+                missingLabels: missingTypes.map(t => t.label),
+                missingIds: missingTypes.map(t => t.id)
+              });
+            }
+          }
+
+          // 2. Evaluar únicamente sobre la hora de ingreso a turno (entry)
+          // Programada hasta +10 min (600 seg) = tolerancia; > +10 min = retardo
+          const entryRec = dayRecords.find(r => r.type === 'entry');
+          if (entryRec && sched && sched.startTime && !isNonWorkShift) {
+            const startSecs = timeToSeconds(sched.startTime);
+            if (startSecs !== null) {
+              const actualDate = new Date(entryRec.timestamp);
+              const actualSecs = actualDate.getHours() * 3600 + actualDate.getMinutes() * 60 + actualDate.getSeconds();
+              const diffSecs = actualSecs - startSecs;
+
+              if (diffSecs > 0) {
+                const diffMinutes = Math.floor(diffSecs / 60);
+                const statusType = diffSecs > 600 ? 'late' : 'tolerance';
+                const programmedHHMM = normalizeDbTimeToHHMM(sched.startTime);
+                const recordedHHMM = actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+                const recordedExact = actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+
+                entryPunctualityItems.push({
+                  dateStr,
+                  dayName,
+                  dateLabel: formattedDateShort,
+                  statusType, // 'tolerance' | 'late'
+                  diffMinutes,
+                  programmedTime: programmedHHMM,
+                  recordedTime: recordedHHMM,
+                  recordedExact
+                });
+              }
+            }
+          }
+        });
+
+        if (incompleteDays.length > 0) {
+          const totalMissingChecks = incompleteDays.reduce((acc, d) => acc + (4 - d.count), 0);
+          incompleteEmployees.push({
+            emp,
+            days: incompleteDays,
+            daysCount: incompleteDays.length,
+            totalMissingChecks
+          });
+        }
+
+        if (entryPunctualityItems.length > 0) {
+          const lateCount = entryPunctualityItems.filter(i => i.statusType === 'late').length;
+          const toleranceCount = entryPunctualityItems.filter(i => i.statusType === 'tolerance').length;
+          punctualityEmployees.push({
+            emp,
+            items: entryPunctualityItems,
+            lateCount,
+            toleranceCount,
+            totalCount: entryPunctualityItems.length
+          });
+        }
+      });
+
+      return {
+        monday,
+        sunday,
+        incompleteEmployees,
+        punctualityEmployees
+      };
+    }
+
+    function updateIncidentHeaderSummaryBadge() {
+      const badge = document.getElementById('incidentBadgeSummary');
+      if (!badge) return;
+      if (!employees.length) {
+        badge.textContent = 'Ver';
+        return;
+      }
+      const { incompleteEmployees, punctualityEmployees } = buildIncidentsReportData();
+      const totalPeople = new Set([
+        ...incompleteEmployees.map(x => String(x.emp.id)),
+        ...punctualityEmployees.map(x => String(x.emp.id))
+      ]).size;
+
+      if (totalPeople === 0) {
+        badge.textContent = '0 incidencias';
+        badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+      } else {
+        badge.textContent = `${totalPeople} con incidencia${totalPeople === 1 ? '' : 's'}`;
+        badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400';
+      }
+    }
+
+    function syncIncidentsWeekSelectorUI() {
+      const btnCurrent = document.getElementById('weekFilterCurrent');
+      const btnPrevious = document.getElementById('weekFilterPrevious');
+      const subtitle = document.getElementById('incidentsReportWeekSubtitle');
+      if (!btnCurrent || !btnPrevious || !subtitle) return;
+
+      const activeClass = 'py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-app-brand/15 dark:bg-teal-500/20 text-app-brand dark:text-teal-400';
+      const inactiveClass = 'py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title';
+
+      if (incidentsReportWeekMode === 'previous') {
+        btnPrevious.className = activeClass;
+        btnCurrent.className = inactiveClass;
+      } else {
+        btnCurrent.className = activeClass;
+        btnPrevious.className = inactiveClass;
+      }
+
+      const { monday, sunday } = getWeekData(getIncidentsTargetWeekOffset());
+      const rangeOptions = { day: 'numeric', month: 'short' };
+      const label = incidentsReportWeekMode === 'previous' ? 'Semana pasada' : 'Semana actual';
+      subtitle.textContent = `${label} · ${monday.toLocaleDateString('es-MX', rangeOptions)} al ${sunday.toLocaleDateString('es-MX', rangeOptions)}`;
+    }
+
+    function setIncidentsReportWeekMode(mode) {
+      if (mode !== 'current' && mode !== 'previous') return;
+      if (incidentsReportWeekMode === mode) return;
+      incidentsReportWeekMode = mode;
+      expandedReportCards.clear();
+      syncIncidentsWeekSelectorUI();
+      renderIncidentsReportModal();
+      lucide.createIcons();
+    }
+
+    function openIncidentsReportModal() {
+      hideRecordPopup();
+      incidentsReportWeekMode = 'current';
+      expandedReportCards.clear();
+      syncIncidentsWeekSelectorUI();
+      renderIncidentsReportModal();
+      document.getElementById('modalIncidentsReport').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeIncidentsReportModal() {
+      document.getElementById('modalIncidentsReport').classList.add('hidden');
+    }
+
+    function switchIncidentsTab(tabName) {
+      currentIncidentsTab = tabName;
+      const tabIncomplete = document.getElementById('tabIncidentsIncomplete');
+      const tabLate = document.getElementById('tabIncidentsLate');
+      const hint = document.getElementById('incidentsLegendHint');
+
+      if (tabName === 'incomplete') {
+        tabIncomplete.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-sm';
+        tabLate.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title';
+        hint.innerHTML = '<span>Meta diaria: <strong>4/4 checadas</strong>. Toca un empleado para ver fechas y registros omitidos.</span>';
+      } else {
+        tabLate.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm';
+        tabIncomplete.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title';
+        hint.innerHTML = '<span>Solo <strong>ingreso a turno</strong>: hasta 10 min = Tolerancia · &gt;10 min = Retardo.</span>';
+      }
+
+      renderIncidentsReportModal();
+      lucide.createIcons();
+    }
+
+    function toggleReportEmployeeDetail(cardKey) {
+      if (expandedReportCards.has(cardKey)) {
+        expandedReportCards.delete(cardKey);
+      } else {
+        expandedReportCards.add(cardKey);
+      }
+      renderIncidentsReportModal();
+      lucide.createIcons();
+    }
+
+    function renderReportAvatar(emp) {
+      const initialChar = escapeHtml((emp.name || '?').charAt(0));
+      if (emp.photoUrl) {
+        return `
+          <div class="relative w-9 h-9 shrink-0">
+            <img src="${escapeHtml(emp.photoUrl)}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-9 h-9 rounded-full object-cover shadow-sm">
+            <div class="hidden w-9 h-9 rounded-full bg-app-brand text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">${initialChar}</div>
+          </div>
+        `;
+      }
+      return `<div class="w-9 h-9 rounded-full bg-app-brand text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-sm">${initialChar}</div>`;
+    }
+
+    function renderIncidentsReportModal() {
+      const { incompleteEmployees, punctualityEmployees } = buildIncidentsReportData();
+
+      document.getElementById('badgeIncompleteCount').textContent = String(incompleteEmployees.length);
+      document.getElementById('badgeLateCount').textContent = String(punctualityEmployees.length);
+
+      const bodyEl = document.getElementById('incidentsReportBody');
+      if (!bodyEl) return;
+
+      if (currentIncidentsTab === 'incomplete') {
+        if (!incompleteEmployees.length) {
+          bodyEl.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-12 px-4 text-center bg-app-bg/60 dark:bg-slate-800/50 rounded-2xl border border-app-border/40 dark:border-slate-700/50">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3">
+                <i data-lucide="circle-check" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin registros incompletos</p>
+              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los Minisers cumplen con sus 4/4 checadas en los días evaluados.</p>
+            </div>
+          `;
+          return;
+        }
+
+        bodyEl.innerHTML = incompleteEmployees.map(entry => {
+          const { emp, days, daysCount, totalMissingChecks } = entry;
+          const cardKey = `inc_${emp.id}`;
+          const isOpen = expandedReportCards.has(cardKey);
+
+          const daysDetailHTML = days.map(d => `
+            <div class="p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/85 border border-app-border/50 dark:border-slate-700/60">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-bold text-app-title dark:text-darkapp-title">${escapeHtml(d.dayName)}</span>
+                  <span class="text-[11px] font-medium text-app-sub dark:text-darkapp-sub">· ${escapeHtml(d.dateLabel)}</span>
+                </div>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">
+                  ${d.count}/4 registros
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 mt-1">
+                ${d.missingLabels.map(label => `
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                    <i data-lucide="x-circle" class="w-3 h-3 shrink-0"></i>
+                    <span>Omitió: ${escapeHtml(label)}</span>
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          `).join('');
+
+          return `
+            <div class="rounded-2xl bg-app-bg/75 dark:bg-slate-800/65 border border-app-border/50 dark:border-slate-700/60 overflow-hidden transition-colors">
+              <button type="button" onclick="toggleReportEmployeeDetail('${escapeHtml(cardKey)}')" class="w-full p-3 flex items-center justify-between gap-2.5 text-left hover:bg-white/40 dark:hover:bg-slate-800/80 transition-colors cursor-pointer">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderReportAvatar(emp)}
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">${escapeHtml(emp.name)}</p>
+                    <p class="text-[11px] text-app-sub dark:text-darkapp-sub mt-0.5 truncate">
+                      #${escapeHtml(emp.number)} · ${daysCount} ${daysCount === 1 ? 'día' : 'días'} · ${totalMissingChecks} ${totalMissingChecks === 1 ? 'checada faltante' : 'checadas faltantes'}
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                    ${daysCount}d
+                  </span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 text-app-sub dark:text-darkapp-sub transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+                </div>
+              </button>
+              <div class="report-detail-panel ${isOpen ? 'open' : ''} px-3">
+                <div class="pb-3 pt-1 space-y-2 border-t border-app-border/40 dark:border-slate-700/50">
+                  ${daysDetailHTML}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        if (!punctualityEmployees.length) {
+          bodyEl.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-12 px-4 text-center bg-app-bg/60 dark:bg-slate-800/50 rounded-2xl border border-app-border/40 dark:border-slate-700/50">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3">
+                <i data-lucide="clock-check" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin tolerancias ni retardos</p>
+              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los ingresos a turno registrados fueron puntuales o anticipados.</p>
+            </div>
+          `;
+          return;
+        }
+
+        bodyEl.innerHTML = punctualityEmployees.map(entry => {
+          const { emp, items, lateCount, toleranceCount } = entry;
+          const cardKey = `late_${emp.id}`;
+          const isOpen = expandedReportCards.has(cardKey);
+
+          const summaryParts = [];
+          if (toleranceCount > 0) summaryParts.push(`${toleranceCount} tolerancia${toleranceCount === 1 ? '' : 's'}`);
+          if (lateCount > 0) summaryParts.push(`${lateCount} retardo${lateCount === 1 ? '' : 's'}`);
+
+          const itemsDetailHTML = items.map(it => {
+            const isLate = it.statusType === 'late';
+            const badgeClass = isLate
+              ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/25'
+              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25';
+            const statusText = isLate
+              ? `Retardo (+${it.diffMinutes} min)`
+              : `Tolerancia (+${it.diffMinutes} min)`;
+
+            return `
+              <div class="p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/85 border border-app-border/50 dark:border-slate-700/60">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-xs font-bold text-app-title dark:text-darkapp-title">${escapeHtml(it.dayName)}</span>
+                    <span class="text-[11px] font-medium text-app-sub dark:text-darkapp-sub">· ${escapeHtml(it.dateLabel)}</span>
+                  </div>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border shrink-0 ${badgeClass}">
+                    ${escapeHtml(statusText)}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="bg-app-bg/80 dark:bg-slate-800/80 rounded-lg px-2.5 py-1.5">
+                    <span class="text-[10px] text-app-sub dark:text-darkapp-sub block">Hora programada</span>
+                    <span class="font-bold text-app-title dark:text-darkapp-title">${escapeHtml(it.programmedTime)}</span>
+                  </div>
+                  <div class="bg-app-bg/80 dark:bg-slate-800/80 rounded-lg px-2.5 py-1.5">
+                    <span class="text-[10px] text-app-sub dark:text-darkapp-sub block">Hora de registro</span>
+                    <span class="font-bold ${isLate ? 'text-orange-600 dark:text-orange-400' : 'text-amber-600 dark:text-amber-400'}">${escapeHtml(it.recordedTime)} <span class="text-[10px] font-semibold opacity-80">(${escapeHtml(it.recordedExact)})</span></span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="rounded-2xl bg-app-bg/75 dark:bg-slate-800/65 border border-app-border/50 dark:border-slate-700/60 overflow-hidden transition-colors">
+              <button type="button" onclick="toggleReportEmployeeDetail('${escapeHtml(cardKey)}')" class="w-full p-3 flex items-center justify-between gap-2.5 text-left hover:bg-white/40 dark:hover:bg-slate-800/80 transition-colors cursor-pointer">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderReportAvatar(emp)}
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">${escapeHtml(emp.name)}</p>
+                    <p class="text-[11px] text-app-sub dark:text-darkapp-sub mt-0.5 truncate">
+                      #${escapeHtml(emp.number)} · ${escapeHtml(summaryParts.join(' · '))}
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400">
+                    ${items.length}
+                  </span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 text-app-sub dark:text-darkapp-sub transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+                </div>
+              </button>
+              <div class="report-detail-panel ${isOpen ? 'open' : ''} px-3">
+                <div class="pb-3 pt-1 space-y-2 border-t border-app-border/40 dark:border-slate-700/50">
+                  ${itemsDetailHTML}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
 
     // ============================================================================
     // ORDENAMIENTO DE TURNOS (INGRESO MÁS TEMPRANO A MÁS TARDÍO)
@@ -1929,6 +2450,8 @@
       else if (currentWeekOffset === -1) document.getElementById('weekLabel').textContent = 'Semana Anterior';
       else if (currentWeekOffset === 1) document.getElementById('weekLabel').textContent = 'Próxima Semana';
       else document.getElementById('weekLabel').textContent = `Semana (${currentWeekOffset > 0 ? '+' : ''}${currentWeekOffset})`;
+
+      updateIncidentHeaderSummaryBadge();
 
       if (employees.length === 0) {
         document.getElementById('adminList').innerHTML = `
