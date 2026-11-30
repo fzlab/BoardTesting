@@ -218,14 +218,14 @@ Volver a mi perfil
 </button>
 </div>
 <div class="flex items-center justify-between bg-app-card dark:bg-darkapp-card rounded-xl p-2 shadow-sm">
-<button type="button" id="btnPrevWeek" onclick="changeWeek(-1)" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 rounded-lg hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors">
+<button type="button" id="btnPrevWeek" onclick="changeWeek(-1)" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 rounded-lg hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer">
 <i data-lucide="chevron-left" class="w-5 h-5"></i>
 </button>
 <div class="flex flex-col items-center">
 <span id="weekLabel" class="font-bold text-sm text-app-title dark:text-darkapp-title">Semana Actual</span>
 <span id="weekRange" class="text-[11px] text-app-sub dark:text-darkapp-sub font-medium">--/-- al --/--</span>
 </div>
-<button type="button" id="btnNextWeek" onclick="changeWeek(1)" class="p-2 text-slate-300 dark:text-slate-600 rounded-lg cursor-not-allowed" disabled>
+<button type="button" id="btnNextWeek" onclick="changeWeek(1)" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 rounded-lg hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer">
 <i data-lucide="chevron-right" class="w-5 h-5"></i>
 </button>
 </div>
@@ -239,8 +239,8 @@ Volver a mi perfil
 </div>
 </main>
 </div>
-<!-- Contenedor Oculto para Generar y Descargar la Imagen de Horarios del Empleado -->
-<div id="exportScheduleContainer" class="fixed top-0 left-0 w-[400px] bg-white text-slate-900 p-8 rounded-3xl shadow-2xl font-sans opacity-0 pointer-events-none -z-50 overflow-hidden" style="box-sizing: border-box;">
+<!-- Contenedor Fuera de Pantalla (opacidad 100% para que html2canvas renderice correctamente) -->
+<div id="exportScheduleContainer" class="fixed top-0 -left-[10000px] w-[400px] bg-white text-slate-900 p-8 rounded-3xl font-sans pointer-events-none" style="box-sizing: border-box;">
 <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
 <div>
 <h2 id="exportModalTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Horarios</h2>
@@ -550,7 +550,7 @@ let viewingUserId = null;
 let todayRecords = [];
 let weekRecords = [];
 let pendingRecords = [];
-let currentWeekOffset = 0;
+let currentWeekOffset = 0; // -1: Semana Anterior, 0: Semana Actual, 1: Próxima Semana
 let currentCheckIndexToCapture = -1;
 let currentCaptureSource = 'camera'; // 'camera' | 'gallery'
 let replacingRecordContext = null; // { recordId, isPending, type, date, employeeId }
@@ -819,8 +819,11 @@ if (!viewingUserId) return;
 await loadTodayRecords();
 await loadWeeklySchedule();
 if (navigator.onLine && currentWeekOffset === 0) {
-currentWeekOffset = -1;
+const offsetsToWarm = [-1, 1];
+for (const off of offsetsToWarm) {
+currentWeekOffset = off;
 await loadWeeklySchedule();
+}
 currentWeekOffset = 0;
 await loadWeeklySchedule();
 }
@@ -1217,6 +1220,11 @@ sunday.setDate(monday.getDate() + 6);
 sunday.setHours(23, 59, 59, 999);
 return { monday, sunday };
 }
+function getWeekLabelText(offset) {
+if (offset === -1) return 'Semana Anterior';
+if (offset === 1) return 'Próxima Semana';
+return 'Semana Actual';
+}
 function timeToSeconds(timeStr) {
 if (!timeStr || NON_WORK_SHIFTS.includes(String(timeStr).toUpperCase())) return null;
 const parts = String(timeStr).split(':').map(Number);
@@ -1259,13 +1267,14 @@ const targetUserId = viewingUserId || sessionUserId;
 const emp = employees.find(e => e.id === targetUserId);
 if (!emp || typeof html2canvas === 'undefined') return;
 const { monday, sunday } = getWeekData(currentWeekOffset);
+const weekLabelText = getWeekLabelText(currentWeekOffset);
 const rangeOptions = { day: 'numeric', month: 'short' };
 const monDayNum = monday.getDate();
 const monMonthShort = monday.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '');
 const sunDayNum = sunday.getDate();
 const sunMonthShort = sunday.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '');
-const filenameStr = `Horarios ${monDayNum}${monMonthShort}-${sunDayNum}${sunMonthShort}`;
-document.getElementById('exportModalTitle').textContent = 'Horarios';
+const filenameStr = `Horarios (${weekLabelText}) ${monDayNum}${monMonthShort}-${sunDayNum}${sunMonthShort}`;
+document.getElementById('exportModalTitle').textContent = `Horarios · ${weekLabelText}`;
 document.getElementById('exportModalRange').textContent = `${monday.toLocaleDateString('es-MX', rangeOptions)} al ${sunday.toLocaleDateString('es-MX', rangeOptions)}`;
 document.getElementById('exportModalEmployeeName').textContent = emp.name;
 const empTurnos = emp.turnos || {};
@@ -1281,11 +1290,19 @@ exportDaysHTML += `<div class="grid grid-cols-12 items-center py-4 px-5 bg-slate
 });
 const exportContainer = document.getElementById('exportScheduleContainer');
 document.getElementById('exportModalScheduleList').innerHTML = exportDaysHTML;
+
 try {
+if (document.fonts && document.fonts.ready) {
+await document.fonts.ready;
+}
+await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
 const canvas = await html2canvas(exportContainer, {
 scale: 3,
 useCORS: true,
-backgroundColor: '#ffffff'
+backgroundColor: '#ffffff',
+width: exportContainer.offsetWidth,
+height: exportContainer.scrollHeight
 });
 const imageURL = canvas.toDataURL('image/png');
 const link = document.createElement('a');
@@ -1296,13 +1313,13 @@ link.click();
 document.body.removeChild(link);
 } catch (err) {
 console.error('Error al generar la imagen de horarios:', err);
-alert('No se pudo generar la imagen de los horarios.');
+showCustomAlert('No se pudo generar la imagen de los horarios.');
 }
 }
 async function changeWeek(dir) {
 hideRecordPopup();
 const newOffset = currentWeekOffset + dir;
-if (newOffset >= -1 && newOffset <= 0) {
+if (newOffset >= -1 && newOffset <= 1) {
 currentWeekOffset = newOffset;
 await loadWeeklySchedule();
 }
@@ -1374,19 +1391,27 @@ const options = { day: 'numeric', month: 'short' };
 document.getElementById('weekRange').textContent = `${monday.toLocaleDateString('es-MX', options)} al ${sunday.toLocaleDateString('es-MX', options)}`;
 const btnPrev = document.getElementById('btnPrevWeek');
 const btnNext = document.getElementById('btnNextWeek');
-if (currentWeekOffset === 0) {
-document.getElementById('weekLabel').textContent = 'Semana Actual';
-btnPrev.className = 'p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 rounded-lg hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer';
-btnPrev.disabled = false;
-btnNext.className = 'p-2 text-slate-300 dark:text-slate-600 rounded-lg cursor-not-allowed';
-btnNext.disabled = true;
-} else if (currentWeekOffset === -1) {
-document.getElementById('weekLabel').textContent = 'Semana Anterior';
-btnPrev.className = 'p-2 text-slate-300 dark:text-slate-600 rounded-lg cursor-not-allowed';
+const enabledBtnClass = 'p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 rounded-lg hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer';
+const disabledBtnClass = 'p-2 text-slate-300 dark:text-slate-600 rounded-lg cursor-not-allowed';
+
+document.getElementById('weekLabel').textContent = getWeekLabelText(currentWeekOffset);
+
+if (currentWeekOffset <= -1) {
+btnPrev.className = disabledBtnClass;
 btnPrev.disabled = true;
-btnNext.className = 'p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 rounded-lg hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer';
+} else {
+btnPrev.className = enabledBtnClass;
+btnPrev.disabled = false;
+}
+
+if (currentWeekOffset >= 1) {
+btnNext.className = disabledBtnClass;
+btnNext.disabled = true;
+} else {
+btnNext.className = enabledBtnClass;
 btnNext.disabled = false;
 }
+
 if (!emp) {
 container.innerHTML = '<p class="text-center text-xs text-app-sub dark:text-darkapp-sub py-4">Sin horarios disponibles sin conexión.</p>';
 return;
@@ -1554,7 +1579,6 @@ if (typeof onProgressText === 'function') {
 onProgressText('Convirtiendo imagen HEIC a JPEG...');
 }
 
-// Evita que un worker/conversor bloqueado deje el modal abierto indefinidamente.
 const conversionPromise = window.heic2any({
 blob: file,
 toType: 'image/jpeg',
@@ -1802,7 +1826,6 @@ if (navigator.onLine && typeof Tesseract !== 'undefined') {
     try {
         const base64Data = await blobToDataUrl(imageBlob);
         
-        // Envolvemos la inicialización y lectura en una promesa con timeout
         const ocrPromise = (async () => {
             worker = await Tesseract.createWorker('spa');
             return await worker.recognize(base64Data);
@@ -1821,7 +1844,6 @@ if (navigator.onLine && typeof Tesseract !== 'undefined') {
         if (dateMatch) detectedDate = dateMatch[0];
     } catch (ocrError) {
         console.warn("OCR no pudo interpretar el texto o tardó demasiado:", ocrError);
-        // Aquí no detenemos la app, simplemente continúa sin los datos del OCR
     } finally {
         if (worker) {
             try { await worker.terminate(); } catch (e) {}
@@ -2065,7 +2087,6 @@ if (viewingUserId) {
 updateUIForUser();
 await loadTodayRecords();
 await loadWeeklySchedule();
-// Precargar miniaturas de los registros realizados (hoy y semana actual)
 const photoUrlsToWarm = new Set();
 todayRecords.forEach((r) => {
 if (r.photo && !r.isPending) photoUrlsToWarm.add(r.photo);
