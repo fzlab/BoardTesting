@@ -168,7 +168,7 @@
             </div>
             <div class="text-left min-w-0">
               <p class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">Reporte de incidencias</p>
-              <p class="text-[11px] text-app-sub dark:text-darkapp-sub truncate">Incompletos (&lt;4/4) · Tolerancias y retardos</p>
+              <p class="text-[11px] text-app-sub dark:text-darkapp-sub truncate">Incompletos (&lt;4/4) · Retardos</p>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -273,7 +273,7 @@
 
           <button type="button" id="tabIncidentsLate" onclick="switchIncidentsTab('late')" class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title">
             <i data-lucide="clock-fading" class="w-3.5 h-3.5 shrink-0"></i>
-            <span>Tolerancia / Retardo</span>
+            <span>Retardos</span>
             <span id="badgeLateCount" class="px-1.5 py-0.2 rounded-full text-[10px] bg-orange-500/15 text-orange-600 dark:text-orange-400">0</span>
           </button>
         </div>
@@ -822,7 +822,7 @@
     const NON_WORK_SHIFTS = ['LIBRE', 'VACACIONES', 'CAPAC'];
 
     // ============================================================================
-    // REPORTE DE INCIDENCIAS (REGISTROS INCOMPLETOS <4/4 Y TOLERANCIAS / RETARDOS)
+    // REPORTE DE INCIDENCIAS (REGISTROS INCOMPLETOS <4/4 Y RETARDOS)
     // ============================================================================
     function getIncidentsTargetWeekOffset() {
       return incidentsReportWeekMode === 'previous' ? -1 : 0;
@@ -840,14 +840,14 @@
       });
 
       const incompleteEmployees = [];
-      const punctualityEmployees = [];
+      const lateEmployees = [];
 
       employees.forEach(emp => {
         const empRecords = weekRecords.filter(r => r.employeeId === emp.id);
         const empTurnos = emp.turnos || {};
 
         const incompleteDays = [];
-        const entryPunctualityItems = [];
+        const lateEntryItems = [];
 
         DAYS_OF_WEEK.forEach((dayName, index) => {
           const targetDate = new Date(monday);
@@ -886,8 +886,7 @@
             }
           }
 
-          // 2. Evaluar únicamente sobre la hora de ingreso a turno (entry)
-          // Programada hasta +10 min (600 seg) = tolerancia; > +10 min = retardo
+          // 2. Evaluar únicamente retardos en la hora de ingreso a turno (entry > +10 min / 600 seg)
           const entryRec = dayRecords.find(r => r.type === 'entry');
           if (entryRec && sched && sched.startTime && !isNonWorkShift) {
             const startSecs = timeToSeconds(sched.startTime);
@@ -896,18 +895,16 @@
               const actualSecs = actualDate.getHours() * 3600 + actualDate.getMinutes() * 60 + actualDate.getSeconds();
               const diffSecs = actualSecs - startSecs;
 
-              if (diffSecs > 0) {
+              if (diffSecs > 600) {
                 const diffMinutes = Math.floor(diffSecs / 60);
-                const statusType = diffSecs > 600 ? 'late' : 'tolerance';
                 const programmedHHMM = normalizeDbTimeToHHMM(sched.startTime);
                 const recordedHHMM = actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
                 const recordedExact = actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
-                entryPunctualityItems.push({
+                lateEntryItems.push({
                   dateStr,
                   dayName,
                   dateLabel: formattedDateShort,
-                  statusType, // 'tolerance' | 'late'
                   diffMinutes,
                   programmedTime: programmedHHMM,
                   recordedTime: recordedHHMM,
@@ -928,15 +925,11 @@
           });
         }
 
-        if (entryPunctualityItems.length > 0) {
-          const lateCount = entryPunctualityItems.filter(i => i.statusType === 'late').length;
-          const toleranceCount = entryPunctualityItems.filter(i => i.statusType === 'tolerance').length;
-          punctualityEmployees.push({
+        if (lateEntryItems.length > 0) {
+          lateEmployees.push({
             emp,
-            items: entryPunctualityItems,
-            lateCount,
-            toleranceCount,
-            totalCount: entryPunctualityItems.length
+            items: lateEntryItems,
+            lateCount: lateEntryItems.length
           });
         }
       });
@@ -945,7 +938,7 @@
         monday,
         sunday,
         incompleteEmployees,
-        punctualityEmployees
+        lateEmployees
       };
     }
 
@@ -956,10 +949,10 @@
         badge.textContent = 'Ver';
         return;
       }
-      const { incompleteEmployees, punctualityEmployees } = buildIncidentsReportData();
+      const { incompleteEmployees, lateEmployees } = buildIncidentsReportData();
       const totalPeople = new Set([
         ...incompleteEmployees.map(x => String(x.emp.id)),
-        ...punctualityEmployees.map(x => String(x.emp.id))
+        ...lateEmployees.map(x => String(x.emp.id))
       ]).size;
 
       if (totalPeople === 0) {
@@ -1031,7 +1024,7 @@
       } else {
         tabLate.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm';
         tabIncomplete.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title';
-        hint.innerHTML = '<span>Solo <strong>ingreso a turno</strong>: hasta 10 min = Tolerancia · &gt;10 min = Retardo.</span>';
+        hint.innerHTML = '<span>Solo <strong>retardos en ingreso</strong> (&gt;10 min sobre hora programada). Toca un empleado para ver detalle.</span>';
       }
 
       renderIncidentsReportModal();
@@ -1062,10 +1055,10 @@
     }
 
     function renderIncidentsReportModal() {
-      const { incompleteEmployees, punctualityEmployees } = buildIncidentsReportData();
+      const { incompleteEmployees, lateEmployees } = buildIncidentsReportData();
 
       document.getElementById('badgeIncompleteCount').textContent = String(incompleteEmployees.length);
-      document.getElementById('badgeLateCount').textContent = String(punctualityEmployees.length);
+      document.getElementById('badgeLateCount').textContent = String(lateEmployees.length);
 
       const bodyEl = document.getElementById('incidentsReportBody');
       if (!bodyEl) return;
@@ -1139,36 +1132,27 @@
           `;
         }).join('');
       } else {
-        if (!punctualityEmployees.length) {
+        if (!lateEmployees.length) {
           bodyEl.innerHTML = `
             <div class="flex flex-col items-center justify-center py-12 px-4 text-center bg-app-bg/60 dark:bg-slate-800/50 rounded-2xl border border-app-border/40 dark:border-slate-700/50">
               <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3">
                 <i data-lucide="clock-check" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin tolerancias ni retardos</p>
-              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los ingresos a turno registrados fueron puntuales o anticipados.</p>
+              <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin retardos</p>
+              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">No se registraron ingresos con retardo en los días evaluados.</p>
             </div>
           `;
           return;
         }
 
-        bodyEl.innerHTML = punctualityEmployees.map(entry => {
-          const { emp, items, lateCount, toleranceCount } = entry;
+        bodyEl.innerHTML = lateEmployees.map(entry => {
+          const { emp, items, lateCount } = entry;
           const cardKey = `late_${emp.id}`;
           const isOpen = expandedReportCards.has(cardKey);
 
-          const summaryParts = [];
-          if (toleranceCount > 0) summaryParts.push(`${toleranceCount} tolerancia${toleranceCount === 1 ? '' : 's'}`);
-          if (lateCount > 0) summaryParts.push(`${lateCount} retardo${lateCount === 1 ? '' : 's'}`);
-
           const itemsDetailHTML = items.map(it => {
-            const isLate = it.statusType === 'late';
-            const badgeClass = isLate
-              ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/25'
-              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25';
-            const statusText = isLate
-              ? `Retardo (+${it.diffMinutes} min)`
-              : `Tolerancia (+${it.diffMinutes} min)`;
+            const badgeClass = 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/25';
+            const statusText = `Retardo (+${it.diffMinutes} min)`;
 
             return `
               <div class="p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/85 border border-app-border/50 dark:border-slate-700/60">
@@ -1188,7 +1172,7 @@
                   </div>
                   <div class="bg-app-bg/80 dark:bg-slate-800/80 rounded-lg px-2.5 py-1.5">
                     <span class="text-[10px] text-app-sub dark:text-darkapp-sub block">Hora de registro</span>
-                    <span class="font-bold ${isLate ? 'text-orange-600 dark:text-orange-400' : 'text-amber-600 dark:text-amber-400'}">${escapeHtml(it.recordedTime)} <span class="text-[10px] font-semibold opacity-80">(${escapeHtml(it.recordedExact)})</span></span>
+                    <span class="font-bold text-orange-600 dark:text-orange-400">${escapeHtml(it.recordedTime)} <span class="text-[10px] font-semibold opacity-80">(${escapeHtml(it.recordedExact)})</span></span>
                   </div>
                 </div>
               </div>
@@ -1203,7 +1187,7 @@
                   <div class="min-w-0 flex-1">
                     <p class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">${escapeHtml(emp.name)}</p>
                     <p class="text-[11px] text-app-sub dark:text-darkapp-sub mt-0.5 truncate">
-                      #${escapeHtml(emp.number)} · ${escapeHtml(summaryParts.join(' · '))}
+                      #${escapeHtml(emp.number)} · ${lateCount} ${lateCount === 1 ? 'retardo' : 'retardos'}
                     </p>
                   </div>
                 </div>
