@@ -61,6 +61,64 @@
       .dark .input-ghost:focus { background-color: rgba(15, 23, 42, 0.8); }
       
       .avatar-initials { text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+
+      /* TOGGLE SWITCH COMPACTO PARA TARJETA */
+      .toggle-switch {
+        position: relative;
+        width: 46px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+
+      .toggle-switch input {
+        display: none;
+      }
+
+      .toggle-switch label {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(to right, #2e2e2e, #4a4a4a);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background 0.3s;
+      }
+
+      .toggle-switch input:checked + label {
+        background: linear-gradient(to right, #66bb6a, #43a047);
+      }
+
+      .toggle-switch label:before {
+        content: "";
+        position: absolute;
+        height: 20px;
+        width: 20px;
+        left: 2px;
+        bottom: 2px;
+        background-color: #fff;
+        border-radius: 50%;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s, background 0.3s;
+      }
+
+      .toggle-switch input:checked + label:before {
+        transform: translateX(22px);
+        background-color: #e8f5e9;
+      }
+
+      .avatar-inactive {
+        filter: grayscale(100%);
+        opacity: 0.55;
+        transition: filter 0.3s ease, opacity 0.3s ease;
+      }
+
+      .avatar-active {
+        filter: grayscale(0%);
+        opacity: 1;
+        transition: filter 0.3s ease, opacity 0.3s ease;
+      }
   </style>  
 </head>  
 <body class="h-full bg-app-bg dark:bg-darkapp-bg text-app-title dark:text-darkapp-title flex flex-col font-sans overflow-hidden antialiased">    
@@ -190,6 +248,26 @@
       </div>
     </div>
   </div>    
+
+  <!-- MODAL: VER DETALLES COMPLETOS DEL MINISER (GLASSMORPHISM) -->
+  <div id="modalVerEmpleado" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[10000] flex items-center justify-center p-4 hidden" onclick="if(event.target === this) cerrarModalVerEmpleado()">
+      <div class="glass-modal border border-white/20 dark:border-slate-700/30 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 border-b border-app-border/50 dark:border-darkapp-border/50">
+              <h3 class="text-base font-bold text-app-title dark:text-darkapp-title">Ficha Completa del Miniser</h3>
+              <button type="button" onclick="cerrarModalVerEmpleado()" class="text-app-sub hover:text-app-title cursor-pointer text-2xl leading-none">&times;</button>
+          </div>
+
+          <div id="contenidoVerEmpleado" class="space-y-4 text-xs">
+              <!-- Inyectado dinámicamente -->
+          </div>
+
+          <div class="pt-2 flex justify-end">
+              <button type="button" onclick="cerrarModalVerEmpleado()" class="px-5 py-2.5 bg-transparent hover:bg-app-brand/10 dark:hover:bg-teal-500/10 text-app-brand dark:text-teal-400 font-semibold rounded-xl text-xs transition-colors cursor-pointer">
+                  Cerrar
+              </button>
+          </div>
+      </div>
+  </div>
 
   <!-- MODAL: EVENTOS DEL MES (CUMPLEAÑOS Y ANIVERSARIOS) -->
   <div id="modalEvents" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[10000] flex items-center justify-center p-4 hidden">
@@ -413,11 +491,18 @@
 
     let allEmployees = [];
     let channelInstance = null;
-    let monthlyEvents = []; // Almacena cumpleaños/aniversarios del mes
+    let monthlyEvents = [];
     let currentPuestoFilter = '';
     let currentSortBy = 'name_asc';
+    let supportsActivoColumn = true;
 
     const AVATAR_COLORS = ['bg-teal-500', 'bg-blue-500', 'bg-indigo-500', 'bg-purple-500', 'bg-pink-500', 'bg-rose-500', 'bg-orange-500', 'bg-amber-500'];
+
+    function isMiniserActivo(emp) {
+        if (!emp) return true;
+        if (emp.activo === false) return false;
+        return true;
+    }
 
     const btnThemeToggle = document.getElementById('btn-theme-toggle');  
     const htmlElement = document.documentElement;  
@@ -444,18 +529,12 @@
         document.getElementById('empIngreso').max = hoyStr;
     }
 
-    // LÓGICA DE DROPDOWNS PERSONALIZADOS
     function toggleCustomDropdown(event, id) {
         event.stopPropagation();
         const dropdown = document.getElementById(id);
         const isHidden = dropdown.classList.contains('hidden');
-        
-        // Cerrar todos los dropdowns abiertos
         document.querySelectorAll('[id^="dropdown"]').forEach(el => el.classList.add('hidden'));
-        
-        if (isHidden) {
-            dropdown.classList.remove('hidden');
-        }
+        if (isHidden) dropdown.classList.remove('hidden');
     }
 
     function selectFilterOption(type, value, label) {
@@ -557,6 +636,73 @@
         document.getElementById('confirmModal').classList.add('hidden');
         if (confirmCallback) confirmCallback(resultado);
         confirmCallback = null;
+    }
+
+    // MODAL DE VER DETALLES COMPLETOS DEL MINISER
+    function abrirModalVerEmpleado(id) {
+        const emp = allEmployees.find(x => String(x.id) === String(id));
+        if (!emp) return;
+
+        const activo = isMiniserActivo(emp);
+        const antiguedad = calcularAniosAntiguedad(emp.ingreso);
+        const container = document.getElementById('contenidoVerEmpleado');
+
+        const initials = emp.nombre.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
+        const colorIndex = emp.nombre.length % AVATAR_COLORS.length;
+        const bgColor = AVATAR_COLORS[colorIndex];
+        const filterClass = activo ? 'avatar-active' : 'avatar-inactive';
+
+        const avatarHtml = emp.foto_url
+            ? `<img src="${escapeHtml(emp.foto_url)}" alt="${escapeHtml(emp.nombre)}" class="w-20 h-20 rounded-full object-cover shadow-md ${filterClass}">`
+            : `<div class="w-20 h-20 rounded-full ${bgColor} text-white flex items-center justify-center font-bold text-2xl avatar-initials shadow-md ${filterClass}">${escapeHtml(initials)}</div>`;
+
+        container.innerHTML = `
+            <div class="flex flex-col items-center text-center gap-2 pb-2">
+                ${avatarHtml}
+                <div>
+                    <h4 class="text-base font-bold text-app-title dark:text-darkapp-title">${escapeHtml(emp.nombre)}</h4>
+                    <p class="text-xs font-semibold text-app-brand dark:text-teal-400">${escapeHtml(emp.puesto)}</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${activo ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'}">
+                    <span class="w-2 h-2 rounded-full ${activo ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                    ${activo ? 'Miniser Activo' : 'Miniser Inactivo'}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 bg-white/50 dark:bg-slate-800/50 p-4 rounded-2xl border border-app-border/40 dark:border-darkapp-border/40">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-app-sub font-semibold flex items-center gap-2"><i data-lucide="hash" class="w-3.5 h-3.5 text-app-brand"></i> Núm. de Miniser</span>
+                    <span class="font-bold text-app-title dark:text-darkapp-title">${escapeHtml(emp.numero_empleado)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-app-sub font-semibold flex items-center gap-2"><i data-lucide="phone" class="w-3.5 h-3.5 text-app-brand"></i> Celular</span>
+                    <span class="font-bold text-app-title dark:text-darkapp-title">${escapeHtml(emp.telefono || 'No registrado')}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-app-sub font-semibold flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-app-brand"></i> Correo</span>
+                    <span class="font-bold text-app-title dark:text-darkapp-title truncate max-w-[200px]">${escapeHtml(emp.correo || 'No registrado')}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-app-sub font-semibold flex items-center gap-2"><i data-lucide="cake" class="w-3.5 h-3.5 text-app-brand"></i> F. Nacimiento</span>
+                    <span class="font-bold text-app-title dark:text-darkapp-title">${escapeHtml(emp.nacimiento || 'No registrada')}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-app-sub font-semibold flex items-center gap-2"><i data-lucide="calendar" class="w-3.5 h-3.5 text-app-brand"></i> F. Ingreso</span>
+                    <span class="font-bold text-app-title dark:text-darkapp-title">${escapeHtml(emp.ingreso || 'No registrada')}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-app-sub font-semibold flex items-center gap-2"><i data-lucide="clock" class="w-3.5 h-3.5 text-app-brand"></i> Antigüedad</span>
+                    <span class="font-bold text-app-brand dark:text-teal-400">${escapeHtml(antiguedad)}</span>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('modalVerEmpleado').classList.remove('hidden');
+        lucide.createIcons({ root: container });
+    }
+
+    function cerrarModalVerEmpleado() {
+        document.getElementById('modalVerEmpleado').classList.add('hidden');
     }
 
     // MODAL DE EVENTOS DEL MES
@@ -909,9 +1055,21 @@
                 foto_url: fotoUrlFinal
             };
 
+            if (!idVal && supportsActivoColumn) {
+                empleadoObj.activo = true;
+            }
+
             let res = idVal
                 ? await supabaseClient.from('empleados').update(empleadoObj).eq('id', Number(idVal))
                 : await supabaseClient.from('empleados').insert([empleadoObj]);
+
+            if (res.error && String(res.error.message || '').toLowerCase().includes('activo')) {
+                supportsActivoColumn = false;
+                const { activo, ...sinActivo } = empleadoObj;
+                res = idVal
+                    ? await supabaseClient.from('empleados').update(sinActivo).eq('id', Number(idVal))
+                    : await supabaseClient.from('empleados').insert([sinActivo]);
+            }
 
             if (res.error) {
                 mostrarAlerta('Error al guardar al Miniser en la Nube.', true);
@@ -925,6 +1083,64 @@
             btnGuardar.textContent = originalBtnText;
         }
     }
+
+async function toggleEstadoActivoMiniser(id, nuevoEstadoActivo, checkboxEl) {
+    const emp = allEmployees.find(x => String(x.id) === String(id));
+    if (!emp) return;
+
+    const estadoAnterior = isMiniserActivo(emp);
+    const valorBooleano = Boolean(nuevoEstadoActivo);
+
+    emp.activo = valorBooleano;
+    await setMinisersCache('empleados', allEmployees);
+    filtrarEmpleados();
+
+    if (!navigator.onLine) {
+        actualizarEstadoConexionUI(true);
+        return;
+    }
+
+    if (!supportsActivoColumn) return;
+
+    try {
+        const { data, error } = await supabaseClient
+            .from('empleados')
+            .update({ activo: valorBooleano })
+            .eq('id', Number(id))
+            .select('id, activo');
+
+        if (error) {
+            console.error('[Minisers] Error al actualizar activo:', error);
+            if (String(error.message || '').toLowerCase().includes('activo')) {
+                supportsActivoColumn = false;
+            } else {
+                emp.activo = estadoAnterior;
+                if (checkboxEl) checkboxEl.checked = estadoAnterior;
+                await setMinisersCache('empleados', allEmployees);
+                filtrarEmpleados();
+                mostrarAlerta(`No se pudo actualizar en Supabase: ${error.message}`, true);
+            }
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            console.warn('[Minisers] UPDATE no afectó filas (revisar políticas RLS en empleados).');
+            emp.activo = estadoAnterior;
+            if (checkboxEl) checkboxEl.checked = estadoAnterior;
+            await setMinisersCache('empleados', allEmployees);
+            filtrarEmpleados();
+            mostrarAlerta('Supabase no actualizó el registro (verifica permisos RLS de UPDATE en empleados).', true);
+        }
+    } catch (err) {
+        console.error('[Minisers] Excepción al actualizar activo:', err);
+        emp.activo = estadoAnterior;
+        if (checkboxEl) checkboxEl.checked = estadoAnterior;
+        await setMinisersCache('empleados', allEmployees);
+        filtrarEmpleados();
+        mostrarAlerta('Error de conexión al cambiar el estado.', true);
+    }
+}
+
 
     async function eliminarEmpleado(id) {
         if (!navigator.onLine) {
@@ -947,8 +1163,13 @@
             try {
                 const { data: empleados, error } = await supabaseClient.from('empleados').select('*').order('nombre', { ascending: true });
                 if (!error && Array.isArray(empleados)) {
-                    allEmployees = empleados;
-                    await setMinisersCache('empleados', empleados);
+                    const prevCache = await getMinisersCache('empleados');
+                    const prevMap = new Map((Array.isArray(prevCache) ? prevCache : []).map(item => [String(item.id), item]));
+                    allEmployees = empleados.map(emp => ({
+                        ...emp,
+                        activo: emp.activo !== undefined ? Boolean(emp.activo) : (prevMap.get(String(emp.id))?.activo ?? true)
+                    }));
+                    await setMinisersCache('empleados', allEmployees);
                 } else {
                     const cached = await getMinisersCache('empleados');
                     if (cached) {
@@ -1000,7 +1221,7 @@
     }
 
     function toggleCard(cardElement, event) {
-        if (event && event.target.closest('button')) return;
+        if (event && (event.target.closest('button') || event.target.closest('.toggle-switch') || event.target.closest('input'))) return;
         const details = cardElement.querySelector('.card-details');
         const chevron = cardElement.querySelector('.card-chevron');
         const isHidden = details.classList.contains('hidden');
@@ -1008,14 +1229,15 @@
         else { details.classList.add('hidden'); if (chevron) chevron.style.transform = 'rotate(0deg)'; }
     }
 
-    function getAvatarHTML(emp) {
+    function getAvatarHTML(emp, activo = true) {
         const initials = emp.nombre.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
         const colorIndex = emp.nombre.length % AVATAR_COLORS.length;
         const bgColor = AVATAR_COLORS[colorIndex];
-        const fallbackDiv = `<div class="w-full h-full ${bgColor} text-white flex items-center justify-center font-bold text-lg avatar-initials rounded-full">${escapeHtml(initials)}</div>`;
+        const stateClass = activo ? 'avatar-active' : 'avatar-inactive';
+        const fallbackDiv = `<div class="w-full h-full ${bgColor} text-white flex items-center justify-center font-bold text-lg avatar-initials rounded-full ${stateClass}">${escapeHtml(initials)}</div>`;
 
         if (emp.foto_url) {
-            return `<img src="${escapeHtml(emp.foto_url)}" onerror="this.replaceWith(Object.assign(document.createElement('div'), {className:'w-full h-full ${bgColor} text-white flex items-center justify-center font-bold text-lg avatar-initials rounded-full', textContent:'${escapeHtml(initials)}'}));" class="w-full h-full object-cover">`;
+            return `<img src="${escapeHtml(emp.foto_url)}" onerror="this.replaceWith(Object.assign(document.createElement('div'), {className:'w-full h-full ${bgColor} text-white flex items-center justify-center font-bold text-lg avatar-initials rounded-full ${stateClass}', textContent:'${escapeHtml(initials)}'}));" class="w-full h-full object-cover ${stateClass}">`;
         }
         return fallbackDiv;
     }
@@ -1041,6 +1263,7 @@
         emptyState.classList.remove('flex'); emptyState.classList.add('hidden');
 
         empleados.forEach(emp => {
+            const activo = isMiniserActivo(emp);
             const antiguedad = calcularAniosAntiguedad(emp.ingreso);
             const card = document.createElement('div');
             card.className = "bg-app-card dark:bg-darkapp-card border-none rounded-2xl p-4 flex flex-col shadow-[0_2px_10px_rgba(0,0,0,0.02)] gap-3 cursor-pointer transition-all fade-in";
@@ -1052,12 +1275,13 @@
             const safeCorreo = escapeHtml(emp.correo || 'No registrado');
             const safeTelefono = escapeHtml(emp.telefono || 'No registrado');
             const safeIngreso = escapeHtml(emp.ingreso);
+            const toggleId = `toggle-activo-${emp.id}`;
             
             card.innerHTML = `
                 <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div data-view-id="${emp.id}" class="flex items-center gap-3 min-w-0 flex-1 py-0.5 rounded-xl hover:bg-app-bg/50 dark:hover:bg-slate-800/40 transition-colors" title="Ver ficha completa">
                         <div class="w-14 h-14 rounded-full overflow-hidden bg-app-bg dark:bg-slate-800 border border-transparent flex items-center justify-center shrink-0 shadow-sm">
-                            ${getAvatarHTML(emp)}
+                            ${getAvatarHTML(emp, activo)}
                         </div>
                         <div class="flex-1 min-w-0">
                             <h4 class="font-bold text-sm truncate text-app-title dark:text-darkapp-title">${safeName}</h4>
@@ -1076,16 +1300,25 @@
                         <div class="flex items-center gap-2 text-app-sub"><i data-lucide="phone" class="w-3.5 h-3.5"></i> <span>${safeTelefono}</span></div>
                         <div class="flex items-center gap-2 text-app-sub"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> <span>Ingreso: ${safeIngreso} (${escapeHtml(antiguedad)})</span></div>
                     </div>
-                    <div class="flex items-center justify-end gap-1 pt-1">
-                        <button type="button" data-action="share" data-id="${emp.id}" class="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg transition-colors cursor-pointer" title="Compartir WhatsApp">
-                            <i data-lucide="share-2" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" data-action="edit" data-id="${emp.id}" class="p-2 text-app-sub hover:text-app-brand rounded-lg transition-colors cursor-pointer" title="Editar">
-                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" data-action="delete" data-id="${emp.id}" class="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer" title="Eliminar">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="${toggleId}" data-toggle-id="${emp.id}" ${activo ? 'checked' : ''}>
+                                <label for="${toggleId}" title="${activo ? 'Miniser Activo' : 'Miniser Inactivo'}"></label>
+                            </div>
+                            <span class="text-[11px] font-bold truncate ${activo ? 'text-emerald-600 dark:text-emerald-400' : 'text-app-sub dark:text-darkapp-sub'}">${activo ? 'Miniser Activo' : 'Miniser Inactivo'}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-action="share" data-id="${emp.id}" class="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg transition-colors cursor-pointer" title="Compartir WhatsApp">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" data-action="edit" data-id="${emp.id}" class="p-2 text-app-sub hover:text-app-brand rounded-lg transition-colors cursor-pointer" title="Editar">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" data-action="delete" data-id="${emp.id}" class="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer" title="Eliminar">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -1096,25 +1329,46 @@
         if (!grid.dataset.listenerAttached) {
             grid.addEventListener('click', (e) => {
                 const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
-                const action = btn.getAttribute('data-action');
-                const id = btn.getAttribute('data-id');
-                if (action === 'share') {
-                    const emp = allEmployees.find(x => x.id == id);
-                    if (emp) compartirEmpleadoWA(emp);
-                } else if (action === 'edit') {
-                    abrirModalEmpleado(id);
-                } else if (action === 'delete') {
-                    eliminarEmpleado(id);
+                if (btn) {
+                    e.stopPropagation();
+                    const action = btn.getAttribute('data-action');
+                    const id = btn.getAttribute('data-id');
+                    if (action === 'share') {
+                        const emp = allEmployees.find(x => x.id == id);
+                        if (emp) compartirEmpleadoWA(emp);
+                    } else if (action === 'edit') {
+                        abrirModalEmpleado(id);
+                    } else if (action === 'delete') {
+                        eliminarEmpleado(id);
+                    }
+                    return;
+                }
+
+                const viewTarget = e.target.closest('[data-view-id]');
+                if (viewTarget) {
+                    e.stopPropagation();
+                    const id = viewTarget.getAttribute('data-view-id');
+                    abrirModalVerEmpleado(id);
                 }
             });
+
+            grid.addEventListener('change', (e) => {
+                const toggleInput = e.target.closest('input[data-toggle-id]');
+                if (!toggleInput) return;
+                e.stopPropagation();
+                const id = toggleInput.getAttribute('data-toggle-id');
+                toggleEstadoActivoMiniser(id, toggleInput.checked, toggleInput);
+            });
+
             grid.dataset.listenerAttached = 'true';
         }
     }
 
     function compartirEmpleadoWA(emp) {
+        const estadoTexto = isMiniserActivo(emp) ? 'Miniser Activo' : 'Miniser Inactivo';
         const texto = `👤 *Ficha de Miniser*\n\n` +
                       `• *Nombre completo:* ${emp.nombre}\n` +
+                      `• *Estado:* ${estadoTexto}\n` +
                       `• *Puesto:* ${emp.puesto}\n` +
                       `• *Número de Miniser:* ${emp.numero_empleado}\n` +
                       `• *Número celular:* ${emp.telefono || 'No registrado'}\n` +
@@ -1126,16 +1380,18 @@
         if (!allEmployees || allEmployees.length === 0) { mostrarAlerta("No hay Minisers para compartir.", true); return; }
         let texto = `📋 *Agenda General de Minisers*\nTotal registrados: ${allEmployees.length}\n\n`;
         allEmployees.forEach((emp, i) => {
-            texto += `*${i+1}. ${emp.nombre}*\n   • Puesto: ${emp.puesto}\n   • Núm. Miniser: ${emp.numero_empleado}\n   • Celular: ${emp.telefono || 'N/A'}\n   • Correo: ${emp.correo || 'N/A'}\n\n`;
+            const estadoTexto = isMiniserActivo(emp) ? 'Activo' : 'Inactivo';
+            texto += `*${i+1}. ${emp.nombre}* (${estadoTexto})\n   • Puesto: ${emp.puesto}\n   • Núm. Miniser: ${emp.numero_empleado}\n   • Celular: ${emp.telefono || 'N/A'}\n   • Correo: ${emp.correo || 'N/A'}\n\n`;
         });
         window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
     }
 
     async function exportarExcelGeneral() {
         if (!allEmployees || allEmployees.length === 0) { mostrarAlerta("No hay datos para exportar.", true); return; }
-        let csvContent = "data:text/csv;charset=utf-8,\uFEFF" + "Número de Miniser,Nombre Completo,Puesto,Celular,Correo Electrónico,Fecha Nacimiento,Fecha Ingreso\n";
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF" + "Número de Miniser,Nombre Completo,Estado,Puesto,Celular,Correo Electrónico,Fecha Nacimiento,Fecha Ingreso\n";
         allEmployees.forEach(emp => {
-            csvContent += `"${emp.numero_empleado}","${emp.nombre}","${emp.puesto}","${emp.telefono || ''}","${emp.correo || ''}","${emp.nacimiento || ''}","${emp.ingreso}"\n`;
+            const estadoTexto = isMiniserActivo(emp) ? 'Activo' : 'Inactivo';
+            csvContent += `"${emp.numero_empleado}","${emp.nombre}","${estadoTexto}","${emp.puesto}","${emp.telefono || ''}","${emp.correo || ''}","${emp.nacimiento || ''}","${emp.ingreso}"\n`;
         });
         const link = document.createElement("a");
         link.setAttribute("href", encodeURI(csvContent));
