@@ -793,15 +793,19 @@ if (navigator.onLine && supabaseClient) {
 try {
 const { data, error } = await supabaseClient
 .from('empleados')
-.select('id, nombre, numero_empleado, foto_url, turnos')
+.select('id, nombre, numero_empleado, foto_url, turnos, activo')
+.eq('activo', true)
 .order('nombre', { ascending: true });
 if (!error && Array.isArray(data)) {
-const mapped = data.map(emp => ({
+const mapped = data
+.filter(emp => emp.activo === true)
+.map(emp => ({
 id: emp.id,
 name: emp.nombre,
 number: String(emp.numero_empleado).trim(),
 photoUrl: emp.foto_url || '',
-turnos: emp.turnos || {}
+turnos: emp.turnos || {},
+activo: emp.activo === true
 }));
 await setReadCache('empleados', mapped);
 return mapped;
@@ -812,7 +816,7 @@ console.warn("Error de red al consultar Minisers:", err);
 }
 }
 const cached = await getReadCache('empleados');
-return Array.isArray(cached) ? cached : [];
+return Array.isArray(cached) ? cached.filter(emp => emp.activo === true) : [];
 }
 async function precacheUserSchedules() {
 if (!viewingUserId) return;

@@ -691,6 +691,12 @@
         }[c]));
     }
 
+    function isActiveEmployee(emp) {
+        if (!emp) return false;
+        const val = emp.activo !== undefined ? emp.activo : emp.active;
+        return val === true || String(val).toLowerCase() === 'true';
+    }
+
     // --- REGISTRO DEL SERVICE WORKER ---
     function initServiceWorker() {
         if ('serviceWorker' in navigator) {
@@ -834,7 +840,11 @@
       const now = new Date();
       const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+      const activeEmployees = employees.filter(isActiveEmployee);
+      const activeEmpIds = new Set(activeEmployees.map(e => e.id));
+
       const weekRecords = allRecords.filter(r => {
+        if (!activeEmpIds.has(r.employeeId)) return false;
         const rDate = new Date(r.date + 'T12:00:00');
         return rDate >= monday && rDate <= sunday;
       });
@@ -842,7 +852,7 @@
       const incompleteEmployees = [];
       const lateEmployees = [];
 
-      employees.forEach(emp => {
+      activeEmployees.forEach(emp => {
         const empRecords = weekRecords.filter(r => r.employeeId === emp.id);
         const empTurnos = emp.turnos || {};
 
@@ -945,7 +955,8 @@
     function updateIncidentHeaderSummaryBadge() {
       const badge = document.getElementById('incidentBadgeSummary');
       if (!badge) return;
-      if (!employees.length) {
+      const activeEmployees = employees.filter(isActiveEmployee);
+      if (!activeEmployees.length) {
         badge.textContent = 'Ver';
         return;
       }
@@ -1071,7 +1082,7 @@
                 <i data-lucide="circle-check" class="w-6 h-6"></i>
               </div>
               <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin registros incompletos</p>
-              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los Minisers cumplen con sus 4/4 checadas en los días evaluados.</p>
+              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los Minisers activos cumplen con sus 4/4 checadas en los días evaluados.</p>
             </div>
           `;
           return;
@@ -1738,12 +1749,14 @@
       const currentVal = document.getElementById('overtimeEmployeeValue')?.value || '';
       if (!menu) return;
 
-      if (!employees.length) {
-        menu.innerHTML = `<div class="px-4 py-2.5 text-xs text-app-sub dark:text-darkapp-sub">No hay empleados disponibles</div>`;
+      const activeEmployees = employees.filter(isActiveEmployee);
+
+      if (!activeEmployees.length) {
+        menu.innerHTML = `<div class="px-4 py-2.5 text-xs text-app-sub dark:text-darkapp-sub">No hay empleados activos disponibles</div>`;
         return;
       }
 
-      menu.innerHTML = employees.map(emp => {
+      menu.innerHTML = activeEmployees.map(emp => {
         const empIdStr = String(emp.id);
         const displayLabel = `${emp.name} (#${emp.number || 'N/A'})`;
         const isSelected = currentVal === empIdStr;
@@ -1792,8 +1805,12 @@
       const rec = overtimeRecords.find(r => String(r.id) === String(id));
       if (!rec) return;
 
-      const emp = employees.find(e => String(e.id) === String(rec.employeeId));
-      const empLabel = emp ? `${emp.name} (#${emp.number || 'N/A'})` : `Empleado #${rec.employeeId}`;
+      const emp = employees.find(e => String(e.id) === String(rec.employeeId) && isActiveEmployee(e));
+      if (!emp) {
+        openOvertimeNoticeModal('Este registro pertenece a un empleado inactivo.', 'Aviso');
+        return;
+      }
+      const empLabel = `${emp.name} (#${emp.number || 'N/A'})`;
 
       editingOvertimeId = rec.id;
       document.getElementById('overtimeFormModeLabel').textContent = 'Editando horas extras';
@@ -1847,6 +1864,13 @@
         });
         return;
       }
+
+      const selectedEmp = employees.find(e => String(e.id) === String(employeeId) && isActiveEmployee(e));
+      if (!selectedEmp) {
+        openOvertimeNoticeModal('Solo se pueden asignar horas extras a empleados activos.', 'Empleado no activo');
+        return;
+      }
+
       if (isNaN(hours) || hours <= 0) {
         openOvertimeNoticeModal('Por favor ingresa un número de horas extras válido mayor a 0.', 'Dato inválido', () => {
           hoursInput.focus();
@@ -1937,16 +1961,19 @@
       const container = document.getElementById('overtimeRecordsList');
       if (!container) return;
 
-      if (!overtimeRecords.length) {
+      const activeEmpIds = new Set(employees.filter(isActiveEmployee).map(e => String(e.id)));
+      const visibleRecords = overtimeRecords.filter(rec => activeEmpIds.has(String(rec.employeeId)));
+
+      if (!visibleRecords.length) {
         container.innerHTML = `
           <div class="text-center py-5 text-xs text-app-sub dark:text-darkapp-sub bg-app-bg/50 dark:bg-slate-800/40 rounded-xl">
-            No hay registros de horas extras.
+            No hay registros de horas extras para empleados activos.
           </div>
         `;
         return;
       }
 
-      container.innerHTML = overtimeRecords.map(rec => {
+      container.innerHTML = visibleRecords.map(rec => {
         const emp = employees.find(e => String(e.id) === String(rec.employeeId));
         const empName = emp ? emp.name : `Empleado #${rec.employeeId}`;
 
@@ -2188,36 +2215,40 @@
         });
       }
 
+      const activeEmployees = employees.filter(isActiveEmployee);
+
       const buildEmployeeRows = (groupList) => {
-        return groupList.map(item => {
-          const emp = employees.find(e => String(e.number).trim() === item.number);
-          const turnos = emp && emp.turnos ? emp.turnos : {};
+        return groupList
+          .filter(item => activeEmployees.some(e => String(e.number).trim() === item.number))
+          .map(item => {
+            const emp = activeEmployees.find(e => String(e.number).trim() === item.number);
+            const turnos = emp && emp.turnos ? emp.turnos : {};
 
-          const cellsHTML = weekDays.map(day => {
-            const sched = turnos[day.dateStr];
-            const cellInfo = formatShiftForTableCell(sched);
+            const cellsHTML = weekDays.map(day => {
+              const sched = turnos[day.dateStr];
+              const cellInfo = formatShiftForTableCell(sched);
 
-            if (cellInfo.isRest) {
-              return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-bold text-[11px] whitespace-nowrap bg-[#FFF200] text-slate-900">Descanso</td>`;
-            }
-            if (cellInfo.badgeClass) {
-              return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-semibold text-[11px] whitespace-nowrap ${cellInfo.badgeClass}">${escapeHtml(cellInfo.text)}</td>`;
-            }
-            if (cellInfo.isMuted) {
-              return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-medium text-[11px] whitespace-nowrap bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500">--</td>`;
-            }
-            return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-semibold text-[11px] whitespace-nowrap bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">${escapeHtml(cellInfo.text)}</td>`;
+              if (cellInfo.isRest) {
+                return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-bold text-[11px] whitespace-nowrap bg-[#FFF200] text-slate-900">Descanso</td>`;
+              }
+              if (cellInfo.badgeClass) {
+                return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-semibold text-[11px] whitespace-nowrap ${cellInfo.badgeClass}">${escapeHtml(cellInfo.text)}</td>`;
+              }
+              if (cellInfo.isMuted) {
+                return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-medium text-[11px] whitespace-nowrap bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500">--</td>`;
+              }
+              return `<td class="border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-center font-semibold text-[11px] whitespace-nowrap bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">${escapeHtml(cellInfo.text)}</td>`;
+            }).join('');
+
+            return `
+              <tr>
+                <td class="border border-slate-300 dark:border-slate-700 px-3 py-2 text-left font-bold text-[11px] whitespace-nowrap bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                  ${escapeHtml(item.shortName)}
+                </td>
+                ${cellsHTML}
+              </tr>
+            `;
           }).join('');
-
-          return `
-            <tr>
-              <td class="border border-slate-300 dark:border-slate-700 px-3 py-2 text-left font-bold text-[11px] whitespace-nowrap bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-                ${escapeHtml(item.shortName)}
-              </td>
-              ${cellsHTML}
-            </tr>
-          `;
-        }).join('');
       };
 
       const dateHeaderCells = weekDays.map(day => `
@@ -2356,18 +2387,22 @@
         try {
           const { data, error } = await supabaseClient
             .from('empleados')
-            .select('id, nombre, numero_empleado, puesto, foto_url, turnos')
+            .select('id, nombre, numero_empleado, puesto, foto_url, turnos, activo')
+            .eq('activo', true)
             .order('nombre', { ascending: true });
           
           if (!error && Array.isArray(data)) {
-            const mapped = data.map(emp => ({
-              id: emp.id,
-              name: emp.nombre,
-              number: String(emp.numero_empleado).trim(),
-              puesto: emp.puesto || '',
-              photoUrl: emp.foto_url || '',
-              turnos: emp.turnos || {}
-            }));
+            const mapped = data
+              .filter(emp => emp.activo === true || String(emp.activo).toLowerCase() === 'true')
+              .map(emp => ({
+                id: emp.id,
+                name: emp.nombre,
+                number: String(emp.numero_empleado).trim(),
+                puesto: emp.puesto || '',
+                photoUrl: emp.foto_url || '',
+                turnos: emp.turnos || {},
+                activo: true
+              }));
             await setAdminCache('empleados', mapped);
             updateOfflineBanner(false);
             return mapped;
@@ -2379,9 +2414,9 @@
       }
 
       const cached = await getAdminCache('empleados');
-      if (cached) {
+      if (Array.isArray(cached)) {
         updateOfflineBanner(true);
-        return cached;
+        return cached.filter(isActiveEmployee);
       }
       return [];
     }
@@ -2435,13 +2470,14 @@
       else if (currentWeekOffset === 1) document.getElementById('weekLabel').textContent = 'Próxima Semana';
       else document.getElementById('weekLabel').textContent = `Semana (${currentWeekOffset > 0 ? '+' : ''}${currentWeekOffset})`;
 
+      const activeEmployees = employees.filter(isActiveEmployee);
       updateIncidentHeaderSummaryBadge();
 
-      if (employees.length === 0) {
+      if (activeEmployees.length === 0) {
         document.getElementById('adminList').innerHTML = `
           <div class="flex flex-col items-center justify-center py-12 text-app-sub dark:text-darkapp-sub bg-app-card dark:bg-darkapp-card rounded-xl shadow-sm mt-4">
             <i data-lucide="users" class="w-12 h-12 mb-3 opacity-30"></i>
-            <p class="text-sm font-medium">${navigator.onLine ? 'No hay Minisers registrados en la Nube.' : 'Sin conexión y sin datos guardados en caché.'}</p>
+            <p class="text-sm font-medium">${navigator.onLine ? 'No hay Minisers activos registrados en la Nube.' : 'Sin conexión y sin datos guardados en caché.'}</p>
           </div>
         `;
         lucide.createIcons();
@@ -2451,12 +2487,14 @@
       const now = new Date();
       const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+      const activeEmpIds = new Set(activeEmployees.map(e => e.id));
       const weekRecords = allRecords.filter(r => {
+        if (!activeEmpIds.has(r.employeeId)) return false;
         const rDate = new Date(r.date + 'T12:00:00');
         return rDate >= monday && rDate <= sunday;
       });
 
-      const employeeListHTML = employees.map(emp => {
+      const employeeListHTML = activeEmployees.map(emp => {
         const empRecords = weekRecords.filter(r => r.employeeId === emp.id);
         const empTurnos = emp.turnos || {};
         
@@ -2798,8 +2836,11 @@
         return;
       }
 
-      const emp = employees.find(e => e.id === empId);
-      if (!emp) return;
+      const emp = employees.find(e => e.id === empId && isActiveEmployee(e));
+      if (!emp) {
+        alert('Solo se pueden asignar o editar turnos a empleados activos.');
+        return;
+      }
 
       await loadShiftTemplates();
 
@@ -2870,8 +2911,11 @@
         return;
       }
 
-      const emp = employees.find(e => e.id === editingEmpId);
-      if (!emp) return;
+      const emp = employees.find(e => e.id === editingEmpId && isActiveEmployee(e));
+      if (!emp) {
+        alert('Solo se pueden asignar o editar turnos a empleados activos.');
+        return;
+      }
 
       const btnSave = document.getElementById('btnSaveShift');
       const originalText = btnSave.textContent;
@@ -2921,7 +2965,8 @@
             turnos: updatedTurnos,
             turnos_actualizados_at: new Date().toISOString()
           })
-          .eq('id', editingEmpId);
+          .eq('id', editingEmpId)
+          .eq('activo', true);
 
         if (error) throw new Error(error.message);
 
@@ -2956,7 +3001,7 @@
 
     function openEmployeePhotos(empId) {
       hideRecordPopup();
-      const emp = employees.find(e => e.id === empId);
+      const emp = employees.find(e => e.id === empId && isActiveEmployee(e));
       if (!emp) return;
       document.getElementById('modalPhotosTitle').textContent = emp.name;
       
@@ -3236,8 +3281,8 @@
       try {
         if (typeof XLSX === 'undefined') throw new Error('Librería XLSX no disponible.');
 
-        const dbEmployees = await syncEmployeesFromSupabase();
-        if (!dbEmployees.length) throw new Error('No hay Minisers registrados en la Nube.');
+        const dbEmployees = (await syncEmployeesFromSupabase()).filter(isActiveEmployee);
+        if (!dbEmployees.length) throw new Error('No hay Minisers activos registrados en la Nube.');
 
         const buffer = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -3293,6 +3338,7 @@
             supabaseClient.from('empleados')
               .update({ turnos: currentTurnos, turnos_actualizados_at: new Date().toISOString() })
               .eq('id', emp.id)
+              .eq('activo', true)
           );
           updatedCount++;
         }
@@ -3301,7 +3347,7 @@
 
         statusEl.innerHTML = `
           <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-xs text-emerald-700 dark:text-emerald-400">
-            <strong>¡Éxito!</strong> Se actualizaron los turnos de ${updatedCount} Minisers.
+            <strong>¡Éxito!</strong> Se actualizaron los turnos de ${updatedCount} Minisers activos.
           </div>
         `;
         await loadData();
