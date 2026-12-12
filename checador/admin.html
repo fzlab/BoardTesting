@@ -96,6 +96,15 @@
         opacity: 1;
         transition: max-height 0.4s ease-in, opacity 0.3s ease-in;
     }
+
+    .time-wheel-col {
+        max-height: 148px;
+        overflow-y: auto;
+        scroll-snap-type: y mandatory;
+    }
+    .time-wheel-item {
+        scroll-snap-align: center;
+    }
   </style>
 </head>
 <body class="h-full bg-app-bg dark:bg-darkapp-bg text-app-title dark:text-darkapp-title font-sans overflow-hidden antialiased relative transition-colors duration-200">
@@ -305,7 +314,7 @@
           </button>
 
           <button type="button" id="tabIncidentsLunch" onclick="switchIncidentsTab('lunch')" class="py-2 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title">
-            <span>Comida +1h</span>
+            <span>Comida +1h15</span>
             <span id="badgeLunchCount" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/15 text-amber-600 dark:text-amber-400">0</span>
           </button>
 
@@ -456,12 +465,20 @@
             </div>
             <div id="bulkCustomHoursGrid" class="grid grid-cols-2 gap-2.5">
               <div>
-                <label for="bulkStartTime" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Entrada</label>
-                <input type="time" id="bulkStartTime" value="09:00" oninput="updateBulkOvernightWarning()" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors">
+                <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Entrada</label>
+                <input type="hidden" id="bulkStartTime" value="09:00">
+                <button type="button" id="btnBulkStartTime" onclick="openCompactTimePicker('bulkStartTime', 'Hora de entrada')" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
+                  <span id="labelBulkStartTime" class="truncate">09:00</span>
+                  <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
+                </button>
               </div>
               <div>
-                <label for="bulkEndTime" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Salida</label>
-                <input type="time" id="bulkEndTime" value="18:00" oninput="updateBulkOvernightWarning()" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors">
+                <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Salida</label>
+                <input type="hidden" id="bulkEndTime" value="18:00">
+                <button type="button" id="btnBulkEndTime" onclick="openCompactTimePicker('bulkEndTime', 'Hora de salida')" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
+                  <span id="labelBulkEndTime" class="truncate">18:00</span>
+                  <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
+                </button>
               </div>
             </div>
             <div id="bulkOvernightWarning" class="hidden text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2 flex items-center gap-2">
@@ -514,12 +531,20 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label for="shiftTemplateStart" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de ingreso</label>
-              <input type="time" id="shiftTemplateStart" value="09:00" class="w-full bg-white/90 dark:bg-slate-900/90 border border-app-border dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors">
+              <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de ingreso</label>
+              <input type="hidden" id="shiftTemplateStart" value="09:00">
+              <button type="button" id="btnShiftTemplateStart" onclick="openCompactTimePicker('shiftTemplateStart', 'Hora de ingreso')" class="w-full bg-white/90 dark:bg-slate-900/90 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
+                <span id="labelShiftTemplateStart" class="truncate">09:00</span>
+                <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
+              </button>
             </div>
             <div>
-              <label for="shiftTemplateEnd" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de salida</label>
-              <input type="time" id="shiftTemplateEnd" value="18:00" class="w-full bg-white/90 dark:bg-slate-900/90 border border-app-border dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors">
+              <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de salida</label>
+              <input type="hidden" id="shiftTemplateEnd" value="18:00">
+              <button type="button" id="btnShiftTemplateEnd" onclick="openCompactTimePicker('shiftTemplateEnd', 'Hora de salida')" class="w-full bg-white/90 dark:bg-slate-900/90 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
+                <span id="labelShiftTemplateEnd" class="truncate">18:00</span>
+                <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -693,6 +718,65 @@
     <div class="w-2.5 h-2.5 bg-slate-900 dark:bg-slate-800 border-r border-b border-white/15 transform rotate-45 mx-auto -mt-1.5"></div>
   </div>
 
+  <!-- MODAL: Selector de Hora Compacto y Acorde al Diseño (Reemplaza reloj nativo gigante) -->
+  <div id="modalCompactTimePicker" class="fixed inset-0 z-[85] flex items-center justify-center p-4 hidden">
+    <div class="absolute inset-0 blur-overlay" onclick="closeCompactTimePicker()"></div>
+    <div class="glass-modal w-full max-w-xs rounded-3xl shadow-2xl relative z-10 p-4 fade-in border border-white/40 dark:border-slate-700/60">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-app-brand/10 dark:bg-teal-500/15 text-app-brand dark:text-teal-400 flex items-center justify-center shrink-0">
+            <i data-lucide="clock-3" class="w-4 h-4"></i>
+          </div>
+          <h4 id="compactTimePickerTitle" class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">Seleccionar hora</h4>
+        </div>
+        <button type="button" onclick="closeCompactTimePicker()" class="p-1 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title rounded-full hover:bg-slate-500/10 transition-colors cursor-pointer" aria-label="Cerrar selector de hora">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Lectura digital compacta + selector 12h/24h -->
+      <div class="bg-app-bg/80 dark:bg-slate-800/70 rounded-2xl px-3 py-2.5 mb-3 border border-app-border/50 dark:border-slate-700/50 flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub block">Hora elegida</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="compactTimePreview24" class="text-lg font-extrabold text-app-brand dark:text-teal-400 tracking-tight">09:00</span>
+            <span id="compactTimePreview12" class="text-[11px] font-semibold text-app-sub dark:text-darkapp-sub">9 AM</span>
+          </div>
+        </div>
+        <button type="button" onclick="setCompactTimeNow()" class="px-2.5 py-1.5 rounded-xl bg-app-brand/10 dark:bg-teal-500/15 hover:bg-app-brand/20 text-app-brand dark:text-teal-400 text-[11px] font-bold transition-colors cursor-pointer shrink-0">
+          Ahora
+        </button>
+      </div>
+
+      <!-- Columnas compactas de Hora y Minuto -->
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <div class="bg-app-bg/60 dark:bg-slate-800/50 rounded-2xl p-1.5 border border-app-border/40 dark:border-slate-700/50">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub text-center py-1">Hora</p>
+          <div id="compactHourList" class="time-wheel-col space-y-1 pr-0.5"></div>
+        </div>
+        <div class="bg-app-bg/60 dark:bg-slate-800/50 rounded-2xl p-1.5 border border-app-border/40 dark:border-slate-700/50">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub text-center py-1">Minutos</p>
+          <div id="compactMinuteList" class="time-wheel-col space-y-1 pr-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Acciones limpias sin recortes -->
+      <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-app-border/40 dark:border-slate-700/50">
+        <button type="button" onclick="clearCompactTimePicker()" class="py-2 px-2.5 rounded-xl text-[11px] font-bold text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0">
+          Limpiar
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="closeCompactTimePicker()" class="py-2 px-3 rounded-xl text-[11px] font-bold text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title hover:bg-slate-500/10 transition-colors cursor-pointer shrink-0">
+            Cancelar
+          </button>
+          <button type="button" onclick="applyCompactTimePicker()" class="py-2 px-3.5 rounded-xl text-[11px] font-bold bg-app-brand hover:bg-teal-700 text-white shadow-sm transition-colors cursor-pointer shrink-0">
+            Aceptar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Editar Turno Individual (Soporta Turno, Descanso, Vacaciones, Capacitación y Aplicar a varios días) -->
   <div id="modalEditShift" class="fixed inset-0 z-[60] flex items-center justify-center p-4 hidden">
     <div class="absolute inset-0 blur-overlay" onclick="closeEditShiftModal()"></div>
@@ -736,14 +820,22 @@
           </div>
         </div>
 
-        <div id="customShiftHoursInputs" class="grid grid-cols-2 gap-3 pt-1">
+        <div id="customShiftHoursInputs" class="grid grid-cols-2 gap-2.5 pt-1">
           <div>
-            <label for="editStartTime" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de entrada</label>
-            <input type="time" id="editStartTime" oninput="updateEditOvernightWarning()" class="w-full bg-app-bg dark:bg-slate-800 border border-transparent dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors">
+            <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de entrada</label>
+            <input type="hidden" id="editStartTime" value="09:00">
+            <button type="button" id="btnEditStartTime" onclick="openCompactTimePicker('editStartTime', 'Hora de entrada')" class="w-full bg-app-bg dark:bg-slate-800 border border-app-border/60 dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2.5 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
+              <span id="labelEditStartTime" class="truncate">09:00</span>
+              <i data-lucide="clock-3" class="w-4 h-4 text-app-brand dark:text-teal-400 shrink-0"></i>
+            </button>
           </div>
           <div>
-            <label for="editEndTime" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de salida</label>
-            <input type="time" id="editEndTime" oninput="updateEditOvernightWarning()" class="w-full bg-app-bg dark:bg-slate-800 border border-transparent dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors">
+            <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de salida</label>
+            <input type="hidden" id="editEndTime" value="18:00">
+            <button type="button" id="btnEditEndTime" onclick="openCompactTimePicker('editEndTime', 'Hora de salida')" class="w-full bg-app-bg dark:bg-slate-800 border border-app-border/60 dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2.5 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
+              <span id="labelEditEndTime" class="truncate">18:00</span>
+              <i data-lucide="clock-3" class="w-4 h-4 text-app-brand dark:text-teal-400 shrink-0"></i>
+            </button>
           </div>
         </div>
 
@@ -875,6 +967,158 @@
   </div>
 
   <script>
+    // ============================================================================
+    // CONSTANTE DE REGLA DE COMIDA: +15 MINUTOS SOBRE 1 HORA (75 MIN = 4500 S)
+    // ============================================================================
+    const LUNCH_MAX_ALLOWED_SECONDS = 3600 + 900; // 1h 15m (4500 s)
+
+    // ============================================================================
+    // SELECTOR DE HORA COMPACTO ACORDE AL DISEÑO (REEMPLAZA RELOJ NATIVO GIGANTE)
+    // ============================================================================
+    const TIME_INPUT_LABEL_MAP = {
+      editStartTime: 'labelEditStartTime',
+      editEndTime: 'labelEditEndTime',
+      bulkStartTime: 'labelBulkStartTime',
+      bulkEndTime: 'labelBulkEndTime',
+      shiftTemplateStart: 'labelShiftTemplateStart',
+      shiftTemplateEnd: 'labelShiftTemplateEnd'
+    };
+
+    let compactPickerTargetInputId = null;
+    let compactPickerHour = 9;
+    let compactPickerMinute = 0;
+
+    function setTimeFieldValue(inputId, valueHHMM) {
+      const input = document.getElementById(inputId);
+      const labelId = TIME_INPUT_LABEL_MAP[inputId];
+      const labelEl = labelId ? document.getElementById(labelId) : null;
+
+      const cleanVal = valueHHMM ? formatTo24HInput(valueHHMM) : '';
+      if (input) input.value = cleanVal;
+
+      if (labelEl) {
+        if (cleanVal) {
+          labelEl.textContent = cleanVal;
+          labelEl.classList.remove('text-app-sub', 'dark:text-darkapp-sub');
+          labelEl.classList.add('text-app-title', 'dark:text-darkapp-title');
+        } else {
+          labelEl.textContent = '--:--';
+          labelEl.classList.add('text-app-sub', 'dark:text-darkapp-sub');
+          labelEl.classList.remove('text-app-title', 'dark:text-darkapp-title');
+        }
+      }
+
+      if (inputId === 'editStartTime' || inputId === 'editEndTime') {
+        updateEditOvernightWarning();
+      } else if (inputId === 'bulkStartTime' || inputId === 'bulkEndTime') {
+        updateBulkOvernightWarning();
+      }
+    }
+
+    function openCompactTimePicker(targetInputId, title = 'Seleccionar hora') {
+      compactPickerTargetInputId = targetInputId;
+      const currentVal = formatTo24HInput(document.getElementById(targetInputId)?.value || '09:00') || '09:00';
+      const [hStr, mStr] = currentVal.split(':');
+      compactPickerHour = Math.min(23, Math.max(0, parseInt(hStr, 10) || 0));
+      compactPickerMinute = Math.min(59, Math.max(0, parseInt(mStr, 10) || 0));
+
+      document.getElementById('compactTimePickerTitle').textContent = title;
+      renderCompactTimePickerLists();
+      updateCompactTimePickerPreview();
+      document.getElementById('modalCompactTimePicker').classList.remove('hidden');
+      lucide.createIcons();
+
+      setTimeout(() => {
+        const activeHour = document.querySelector('#compactHourList [data-selected="true"]');
+        const activeMin = document.querySelector('#compactMinuteList [data-selected="true"]');
+        if (activeHour) activeHour.scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (activeMin) activeMin.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }, 10);
+    }
+
+    function closeCompactTimePicker() {
+      document.getElementById('modalCompactTimePicker').classList.add('hidden');
+      compactPickerTargetInputId = null;
+    }
+
+    function selectCompactHour(h) {
+      compactPickerHour = h;
+      renderCompactTimePickerLists();
+      updateCompactTimePickerPreview();
+    }
+
+    function selectCompactMinute(m) {
+      compactPickerMinute = m;
+      renderCompactTimePickerLists();
+      updateCompactTimePickerPreview();
+    }
+
+    function setCompactTimeNow() {
+      const now = new Date();
+      compactPickerHour = now.getHours();
+      compactPickerMinute = now.getMinutes();
+      renderCompactTimePickerLists();
+      updateCompactTimePickerPreview();
+      setTimeout(() => {
+        const activeHour = document.querySelector('#compactHourList [data-selected="true"]');
+        const activeMin = document.querySelector('#compactMinuteList [data-selected="true"]');
+        if (activeHour) activeHour.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (activeMin) activeMin.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 10);
+    }
+
+    function clearCompactTimePicker() {
+      if (compactPickerTargetInputId) {
+        setTimeFieldValue(compactPickerTargetInputId, '');
+      }
+      closeCompactTimePicker();
+    }
+
+    function applyCompactTimePicker() {
+      if (compactPickerTargetInputId) {
+        const formatted = `${String(compactPickerHour).padStart(2, '0')}:${String(compactPickerMinute).padStart(2, '0')}`;
+        setTimeFieldValue(compactPickerTargetInputId, formatted);
+      }
+      closeCompactTimePicker();
+    }
+
+    function updateCompactTimePickerPreview() {
+      const hhmm = `${String(compactPickerHour).padStart(2, '0')}:${String(compactPickerMinute).padStart(2, '0')}`;
+      const preview24 = document.getElementById('compactTimePreview24');
+      const preview12 = document.getElementById('compactTimePreview12');
+      if (preview24) preview24.textContent = hhmm;
+      if (preview12) preview12.textContent = formatTime24To12Short(hhmm);
+    }
+
+    function renderCompactTimePickerLists() {
+      const hourList = document.getElementById('compactHourList');
+      const minList = document.getElementById('compactMinuteList');
+      if (!hourList || !minList) return;
+
+      const hours = Array.from({ length: 24 }, (_, i) => i);
+      hourList.innerHTML = hours.map(h => {
+        const selected = h === compactPickerHour;
+        const label = `${String(h).padStart(2, '0')}:00`;
+        const short12 = formatTime24To12Short(`${String(h).padStart(2, '0')}:00`);
+        return `
+          <button type="button" data-selected="${selected}" onclick="selectCompactHour(${h})" class="time-wheel-item w-full px-2.5 py-1.5 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${selected ? 'bg-app-brand text-white font-bold shadow-sm' : 'text-app-title dark:text-darkapp-title hover:bg-white/70 dark:hover:bg-slate-700/60 font-medium'}">
+            <span>${String(h).padStart(2, '0')}h</span>
+            <span class="text-[10px] ${selected ? 'text-white/85' : 'text-app-sub dark:text-darkapp-sub'}">${escapeHtml(short12)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const minutes = Array.from({ length: 60 }, (_, i) => i);
+      minList.innerHTML = minutes.map(m => {
+        const selected = m === compactPickerMinute;
+        return `
+          <button type="button" data-selected="${selected}" onclick="selectCompactMinute(${m})" class="time-wheel-item w-full px-2.5 py-1.5 rounded-xl text-xs text-center transition-colors cursor-pointer ${selected ? 'bg-app-brand text-white font-bold shadow-sm' : 'text-app-title dark:text-darkapp-title hover:bg-white/70 dark:hover:bg-slate-700/60 font-medium'}">
+            ${String(m).padStart(2, '0')} min
+          </button>
+        `;
+      }).join('');
+    }
+
     // ============================================================================
     // HELPERS DE SEGURIDAD, NOTIFICACIONES TOAST Y UTILIDADES
     // ============================================================================
@@ -1355,7 +1599,6 @@
               };
             });
 
-            // Preservar cambios locales aún no sincronizados si son más recientes
             Object.entries(incidentNotesMap).forEach(([key, localItem]) => {
               if (!localItem) return;
               if (localItem.synced === false) {
@@ -1568,13 +1811,11 @@
 
       const presentTypes = new Set(dayRecords.map(r => r.type));
 
-      // Días pasados: se exige el cumplimiento completo de 4/4 checadas
       if (isPastDay) {
         if (dayRecords.length === 0 && (!sched || !sched.startTime)) return [];
         return CHECK_TYPES.filter(t => !presentTypes.has(t.id));
       }
 
-      // Día actual: solo marcar incidencia si ya se cumplió el horario + tolerancia
       if (!isToday) return [];
 
       const startSecs = sched && sched.startTime ? timeToSeconds(sched.startTime) : null;
@@ -1587,14 +1828,12 @@
       const lunchInRec = dayRecords.find(r => r.type === 'lunch_in');
       const exitRec = dayRecords.find(r => r.type === 'exit');
 
-      // Si no tiene turno programado hoy ni ningún registro realizado hoy, no se marca incidencia
       if (startSecs === null && effectiveEndSecs === null && dayRecords.length === 0) {
         return [];
       }
 
       const missing = [];
 
-      // 1. INGRESO: Incidencia si ya pasaron >10 min (600 s) de su hora de ingreso y aún no registra ingreso
       if (!presentTypes.has('entry')) {
         if (startSecs !== null && nowSecs > startSecs + 600) {
           missing.push(CHECK_TYPES[0]);
@@ -1603,7 +1842,6 @@
         }
       }
 
-      // 2. SALIDA A COMER: Incidencia si ya finalizó su turno o ya pasó su hora de salida sin haber registrado comida
       if (!presentTypes.has('lunch_out')) {
         if (exitRec || lunchInRec) {
           missing.push(CHECK_TYPES[1]);
@@ -1612,12 +1850,11 @@
         }
       }
 
-      // 3. REGRESO DE COMER: Incidencia si ya pasó su hora de regreso de comida (>1h desde salida a comer) o si ya cerró turno
       if (!presentTypes.has('lunch_in')) {
         if (lunchOutRec) {
           const outDate = new Date(lunchOutRec.timestamp);
           const outSecs = outDate.getHours() * 3600 + outDate.getMinutes() * 60 + outDate.getSeconds();
-          if (nowSecs > outSecs + 3600 || Boolean(exitRec)) {
+          if (nowSecs > outSecs + LUNCH_MAX_ALLOWED_SECONDS || Boolean(exitRec)) {
             missing.push(CHECK_TYPES[2]);
           }
         } else if (exitRec || (effectiveEndSecs !== null && nowSecs > effectiveEndSecs + 1800)) {
@@ -1625,7 +1862,6 @@
         }
       }
 
-      // 4. FIN DE TURNO (SALIDA): Incidencia si pasaron >30 min (1800 s) después de su hora de salida y no se ha registrado
       if (!presentTypes.has('exit')) {
         if (effectiveEndSecs !== null && nowSecs > effectiveEndSecs + 1800) {
           missing.push(CHECK_TYPES[3]);
@@ -1636,7 +1872,7 @@
     }
 
     // ============================================================================
-    // REPORTE DE INCIDENCIAS (INCOMPLETOS, RETARDOS, COMIDA +1H, SALIDAS ANTICIPADAS)
+    // REPORTE DE INCIDENCIAS (INCOMPLETOS, RETARDOS, COMIDA +1H15, SALIDAS ANTICIPADAS)
     // ============================================================================
     function getIncidentsTargetWeekOffset() {
       return incidentsReportWeekMode === 'previous' ? -1 : 0;
@@ -1737,14 +1973,15 @@
             }
           }
 
+          // Regreso de comida: incidencia a partir de 15 minutos después de la hora (1h 15m = 4500 s)
           const lunchOutRec = dayRecords.find(r => r.type === 'lunch_out');
           const lunchInRec = dayRecords.find(r => r.type === 'lunch_in');
           if (lunchOutRec && lunchInRec) {
             const outDate = new Date(lunchOutRec.timestamp);
             const inDate = new Date(lunchInRec.timestamp);
             const diffSecs = Math.floor((inDate.getTime() - outDate.getTime()) / 1000);
-            if (diffSecs >= 3601) {
-              const excessMinutes = Math.max(1, Math.floor((diffSecs - 3600) / 60));
+            if (diffSecs >= LUNCH_MAX_ALLOWED_SECONDS) {
+              const excessMinutes = Math.max(15, Math.floor((diffSecs - 3600) / 60));
               lunchLateItems.push({
                 dateStr,
                 dayName,
@@ -1930,7 +2167,7 @@
       const hintsMap = {
         incomplete: '<span>Meta diaria: <strong>4/4 checadas</strong> (evaluadas según horario y tolerancias). Toca un empleado para ver detalles.</span>',
         late: '<span><strong>Retardos en ingreso</strong> (&gt;10 min sobre hora programada).</span>',
-        lunch: '<span><strong>Exceso en horario de comida</strong> (&gt;1 hora entre salida y regreso).</span>',
+        lunch: '<span><strong>Exceso en comida</strong> (incidencia a partir de <strong>1h 15m</strong> / +15 min extra).</span>',
         early_exit: '<span><strong>Salidas anticipadas</strong> (&gt;10 min antes de la salida programada).</span>'
       };
       hint.innerHTML = hintsMap[tabName] || '';
@@ -2152,8 +2389,8 @@
               <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3">
                 <i data-lucide="utensils" class="w-6 h-6"></i>
               </div>
-              <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin excesos de comida</p>
-              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los regresos de comida se registraron dentro del límite de 1 hora.</p>
+              <p class="text-sm font-bold text-app-title dark:text-darkapp-title">Sin incidencias de comida</p>
+              <p class="text-xs text-app-sub dark:text-darkapp-sub mt-1">Todos los regresos de comida se registraron antes de los 15 min adicionales sobre la hora.</p>
             </div>
           `;
           return;
@@ -2197,7 +2434,7 @@
                   <div class="min-w-0 flex-1">
                     <p class="text-xs font-bold text-app-title dark:text-darkapp-title truncate">${escapeHtml(emp.name)}</p>
                     <p class="text-[11px] text-app-sub dark:text-darkapp-sub mt-0.5 truncate">
-                      #${escapeHtml(emp.number)} · ${count} ${count === 1 ? 'exceso en comida' : 'excesos en comida'}
+                      #${escapeHtml(emp.number)} · ${count} ${count === 1 ? 'incidencia en comida' : 'incidencias en comida'}
                     </p>
                   </div>
                 </div>
@@ -2299,7 +2536,7 @@
       const endSecs = timeToSeconds(endTime);
       if (startSecs === null || endSecs === null) return 0;
       let diff = endSecs - startSecs;
-      if (diff < 0) diff += 86400; // Cruce de medianoche
+      if (diff < 0) diff += 86400;
       const grossHours = diff / 3600;
       return grossHours >= 7 ? Math.max(0, grossHours - 1) : grossHours;
     }
@@ -2521,8 +2758,8 @@
       } else {
         const tpl = shiftTemplates.find(t => String(t.id) === String(select.value));
         if (tpl) {
-          document.getElementById('bulkStartTime').value = formatTo24HInput(tpl.startTime);
-          document.getElementById('bulkEndTime').value = formatTo24HInput(tpl.endTime);
+          setTimeFieldValue('bulkStartTime', tpl.startTime);
+          setTimeFieldValue('bulkEndTime', tpl.endTime);
         }
         if (customGrid) customGrid.classList.add('hidden');
       }
@@ -2857,8 +3094,8 @@
       document.getElementById('shiftFormModeLabel').textContent = 'Nuevo turno';
       document.getElementById('btnResetShiftForm').classList.add('hidden');
       document.getElementById('shiftTemplateTitle').value = '';
-      document.getElementById('shiftTemplateStart').value = '09:00';
-      document.getElementById('shiftTemplateEnd').value = '18:00';
+      setTimeFieldValue('shiftTemplateStart', '09:00');
+      setTimeFieldValue('shiftTemplateEnd', '18:00');
     }
 
     function editShiftTemplate(id) {
@@ -2869,8 +3106,8 @@
       document.getElementById('shiftFormModeLabel').textContent = 'Editando turno';
       document.getElementById('btnResetShiftForm').classList.remove('hidden');
       document.getElementById('shiftTemplateTitle').value = item.title || '';
-      document.getElementById('shiftTemplateStart').value = formatTo24HInput(item.startTime) || '09:00';
-      document.getElementById('shiftTemplateEnd').value = formatTo24HInput(item.endTime) || '18:00';
+      setTimeFieldValue('shiftTemplateStart', formatTo24HInput(item.startTime) || '09:00');
+      setTimeFieldValue('shiftTemplateEnd', formatTo24HInput(item.endTime) || '18:00');
     }
 
     async function deleteShiftTemplate(id) {
@@ -4004,7 +4241,6 @@
 
       const weekReport = buildIncidentsReportDataForOffset(currentWeekOffset);
 
-      // Aplicar búsqueda y filtro rápido por incidencias
       const filteredEmployees = activeEmployees.filter(emp => {
         if (employeeSearchQuery) {
           const matchName = (emp.name || '').toLowerCase().includes(employeeSearchQuery);
@@ -4106,176 +4342,136 @@
                   if (sched && sched.startTime) {
                     const startSecs = timeToSeconds(sched.startTime);
                     if (startSecs !== null) {
-                      if (actualSecs > startSecs + 600) {
-                        bgClass = orangeClass;
-                        title = `Retardo (Turno: ${sched.startTime})`;
-                      } else {
-                        bgClass = greenClass;
-                        title = `A tiempo (Turno: ${sched.startTime})`;
-                      }
-                    } else {
-                      bgClass = greenClass;
-                      title = type.label;
-                    }
-                  } else {
-                    bgClass = greenClass;
-                    title = type.label;
-                  }
+                      bgClass = actualSecs <= startSecs + 600 ? greenClass : orangeClass;
+                      title = `${type.label}: ${exactTimeStr} (Prog: ${sched.startTime})`;
+                    } else { bgClass = greenClass; title = `${type.label}: ${exactTimeStr}`; }
+                  } else { bgClass = greenClass; title = `${type.label}: ${exactTimeStr}`; }
                 } else if (type.id === 'lunch_out') {
                   bgClass = greenClass;
-                  title = type.label;
+                  title = `${type.label}: ${exactTimeStr}`;
                 } else if (type.id === 'lunch_in') {
                   if (lunchOutRec) {
-                    const lunchOutTimeMs = new Date(lunchOutRec.timestamp).getTime();
-                    const lunchInTimeMs = actualDate.getTime();
-                    const diffSecs = Math.floor((lunchInTimeMs - lunchOutTimeMs) / 1000);
-                    if (diffSecs >= 3601) {
-                      bgClass = orangeClass;
-                      title = 'Regreso de comida con retardo (+1h)';
-                    } else {
-                      bgClass = greenClass;
-                      title = 'Regreso de comida a tiempo';
-                    }
-                  } else {
-                    bgClass = greenClass;
-                    title = type.label;
-                  }
+                    const outDate = new Date(lunchOutRec.timestamp);
+                    const diffSecs = Math.floor((actualDate.getTime() - outDate.getTime()) / 1000);
+                    bgClass = diffSecs < LUNCH_MAX_ALLOWED_SECONDS ? greenClass : orangeClass;
+                    const minsTaken = Math.floor(diffSecs / 60);
+                    title = `${type.label}: ${exactTimeStr} (Comida: ${minsTaken} min · Límite 75 min)`;
+                  } else { bgClass = greenClass; title = `${type.label}: ${exactTimeStr}`; }
                 } else if (type.id === 'exit') {
                   if (sched && sched.endTime) {
                     const endSecs = timeToSeconds(sched.endTime);
                     const startSecs = timeToSeconds(sched.startTime);
                     if (endSecs !== null) {
-                      let effectiveEndSecs = endSecs;
-                      if (startSecs !== null && endSecs < startSecs) {
-                        effectiveEndSecs += 86400;
-                      }
-                      let effectiveActualSecs = actualSecs;
-                      if (startSecs !== null && endSecs < startSecs && actualSecs < startSecs) {
-                        effectiveActualSecs += 86400;
-                      }
+                      let effEnd = endSecs;
+                      if (startSecs !== null && endSecs < startSecs) effEnd += 86400;
+                      let effAct = actualSecs;
+                      if (startSecs !== null && endSecs < startSecs && actualSecs < startSecs) effAct += 86400;
 
-                      if (effectiveActualSecs < effectiveEndSecs - 600) {
-                        bgClass = orangeClass;
-                        title = `Salida anticipada (Salida programada: ${sched.endTime})`;
-                      } else {
-                        bgClass = greenClass;
-                        title = `Salida a tiempo (Salida programada: ${sched.endTime})`;
-                      }
-                    } else {
-                      bgClass = greenClass;
-                      title = type.label;
-                    }
-                  } else {
-                    bgClass = greenClass;
-                    title = type.label;
-                  }
+                      bgClass = effAct >= effEnd - 600 ? greenClass : orangeClass;
+                      title = `${type.label}: ${exactTimeStr} (Prog: ${sched.endTime})`;
+                    } else { bgClass = greenClass; title = `${type.label}: ${exactTimeStr}`; }
+                  } else { bgClass = greenClass; title = `${type.label}: ${exactTimeStr}`; }
                 }
 
-                return `<button type="button" onclick="showRecordPopup(event, '${escapeHtml(type.label)}', '${escapeHtml(exactTimeStr)}')" class="record-chip-clickable ${bgClass} px-1.5 py-1 rounded-md text-[10px] font-bold text-center transition-all active:scale-95 cursor-pointer" title="${title}">${displayTime}</button>`;
+                const safeLabel = escapeHtml(type.label).replace(/'/g, "\\'");
+                const safeExact = escapeHtml(exactTimeStr).replace(/'/g, "\\'");
+                return `<button type="button" onclick="showRecordPopup(event, '${safeLabel}', '${safeExact}')" title="${escapeHtml(title)}" class="record-chip-clickable px-1.5 py-1 rounded-md text-[11px] font-bold flex items-center justify-center ${bgClass} transition-transform active:scale-95 cursor-pointer">${escapeHtml(displayTime)}</button>`;
               } else {
-                if (overdueMissingIds.has(type.id)) {
+                const isOverdueMissing = overdueMissingIds.has(type.id);
+                if (isOverdueMissing) {
                   bgClass = redClass;
-                  title = `Incidencia por omisión: ${type.label}`;
-                } else if (isToday) {
-                  title = `Pendiente: ${type.label}`;
+                  title = `Sin registro (Incidencia): ${type.label}`;
+                } else {
+                  bgClass = neutralClass;
+                  title = `Pendiente / Sin registro: ${type.label}`;
                 }
-
-                return `<div class="${bgClass} px-1.5 py-1 rounded-md text-[10px] font-bold text-center transition-colors" title="${title}">${displayTime}</div>`;
+                return `<div title="${escapeHtml(title)}" class="px-1.5 py-1 rounded-md text-[11px] font-bold flex items-center justify-center ${bgClass}">${escapeHtml(displayTime)}</div>`;
               }
-
             }).join('');
           }
 
-          let shiftLabel = '';
+          let shiftBadge = '';
           if (sched && sched.startTime) {
-            if (upperShift === 'LIBRE') {
-              shiftLabel = '<span class="text-[10px] font-semibold text-slate-600 dark:text-slate-400 bg-slate-200/50 dark:bg-slate-700/50 px-2 py-0.5 rounded">Descanso</span>';
-            } else if (upperShift === 'VACACIONES') {
-              shiftLabel = '<span class="text-[10px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">Vacaciones</span>';
-            } else if (upperShift.startsWith('CAPAC')) {
-              shiftLabel = '<span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">Capacitación</span>';
+            if (sched.startTime === 'LIBRE') {
+              shiftBadge = `<span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-md">Descanso</span>`;
+            } else if (sched.startTime === 'VACACIONES') {
+              shiftBadge = `<span class="text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-md">Vacaciones</span>`;
+            } else if (sched.startTime === 'CAPAC') {
+              shiftBadge = `<span class="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">Capacitación</span>`;
             } else {
-              const t = sched.endTime ? `${sched.startTime} - ${sched.endTime}` : sched.startTime;
-              shiftLabel = `<span class="text-[10px] font-bold text-app-brand dark:text-teal-400 bg-app-brand/10 dark:bg-teal-500/10 px-2 py-0.5 rounded">${escapeHtml(t)}</span>`;
+              shiftBadge = `<span class="text-[10px] font-bold text-app-brand dark:text-teal-400 bg-app-brand/10 px-2 py-0.5 rounded-md">${escapeHtml(sched.startTime)} - ${escapeHtml(sched.endTime || '?')}</span>`;
             }
           } else {
-            shiftLabel = '<span class="text-[10px] font-medium text-slate-400 dark:text-slate-500 italic">Sin horario</span>';
+            shiftBadge = `<span class="text-[10px] font-medium text-app-sub dark:text-darkapp-sub bg-app-bg/50 dark:bg-slate-800/50 px-2 py-0.5 rounded-md">Sin turno</span>`;
           }
 
-          const bottomRowHTML = isLibreDay && dayRecords.length === 0
-            ? ''
-            : `<div class="grid grid-cols-4 gap-1.5 mt-1">
-                 ${cellsHTML || '<div class="col-span-4 text-[10px] text-app-sub dark:text-darkapp-sub italic text-center py-1">-- Sin registros --</div>'}
-               </div>`;
+          const formattedDateShort = `${targetDate.getDate()} ${targetDate.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '')}`;
+          const safeEmpName = escapeHtml(emp.name).replace(/'/g, "\\'");
 
           daysHTML += `
-            <div class="flex flex-col py-3 border-b border-app-border/30 dark:border-darkapp-border/30 last:border-0">
-              <div class="flex items-center justify-between ${bottomRowHTML ? 'mb-1.5' : ''}">
-                <div class="flex items-center gap-2">
-                  <p class="text-[11px] font-bold text-app-title dark:text-darkapp-title w-16">${dayName}</p>
-                  <p class="text-[10px] text-app-sub dark:text-darkapp-sub font-medium w-12">${targetDate.getDate()} ${targetDate.toLocaleDateString('es-MX', { month: 'short' })}</p>
-                  ${shiftLabel}
+            <div class="py-2.5 px-2.5 border-b border-app-border/40 dark:border-darkapp-border/40 last:border-b-0">
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-bold text-app-title dark:text-darkapp-title">${escapeHtml(dayName)}</span>
+                  <span class="text-[11px] font-medium text-app-sub dark:text-darkapp-sub">${escapeHtml(formattedDateShort)}</span>
+                  ${shiftBadge}
                 </div>
-                <button type="button" onclick="openEditShiftModal(${emp.id}, '${dateStr}', '${dayName}')" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 hover:bg-app-brand/10 dark:hover:bg-teal-500/10 rounded-lg transition-colors cursor-pointer" title="Editar turno">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <button type="button" onclick="openEditShiftModal(${emp.id}, '${dateStr}', '${safeEmpName}', '${escapeHtml(dayName)} ${escapeHtml(formattedDateShort)}')" class="text-[11px] font-bold text-app-brand dark:text-teal-400 hover:underline flex items-center gap-1 bg-transparent px-1.5 py-0.5 rounded cursor-pointer shrink-0" title="Editar Turno">
+                  <i data-lucide="square-pen" class="w-3.5 h-3.5"></i>
+                  <span>Turno</span>
                 </button>
               </div>
-              ${bottomRowHTML}
+              ${cellsHTML ? `<div class="grid grid-cols-4 gap-1.5 mt-1">${cellsHTML}</div>` : ''}
             </div>
           `;
         });
 
-        const empIncidentCount = weekReport.incidentsCountByEmpId.get(emp.id) || 0;
-        const empOvertimeWeek = overtimeRecords
+        const safeName = escapeHtml(emp.name).replace(/'/g, "\\'");
+        const empIncidentsCount = weekReport.incidentsCountByEmpId.get(emp.id) || 0;
+        const empOvertimeHours = overtimeRecords
           .filter(r => String(r.employeeId) === String(emp.id) && r.date >= mondayStr && r.date <= sundayStr)
           .reduce((acc, r) => acc + (Number(r.hours) || 0), 0);
 
-        const incidentChip = empIncidentCount > 0
-          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-600 dark:text-orange-400">${empIncidentCount} inc.</span>`
-          : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0 inc.</span>`;
+        const incidentPillHTML = empIncidentsCount > 0
+          ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-orange-500/15 text-orange-600 dark:text-orange-400">${empIncidentsCount} inc.</span>`
+          : `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0 inc.</span>`;
 
-        const overtimeChip = empOvertimeWeek > 0
-          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-app-brand/10 dark:bg-teal-500/15 text-app-brand dark:text-teal-400">+${formatHoursCompact(empOvertimeWeek)} extra</span>`
+        const overtimePillHTML = empOvertimeHours > 0
+          ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-600 dark:text-teal-400">+${escapeHtml(formatHoursCompact(empOvertimeHours))} HE</span>`
           : '';
-
-        const hoursSummaryText = scheduledHoursWeek > 0 || workedHoursWeek > 0
-          ? `· ${formatHoursCompact(workedHoursWeek)}/${formatHoursCompact(scheduledHoursWeek)}`
-          : '';
-
-        const initialChar = escapeHtml(emp.name.charAt(0));
-        const fallbackAvatar = `<div class="w-9 h-9 rounded-full bg-app-brand text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 shadow-sm">${initialChar}</div>`;
-        const avatarHTML = emp.photoUrl
-          ? `<div class="relative w-9 h-9 shrink-0">
-               <img src="${escapeHtml(emp.photoUrl)}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-9 h-9 rounded-full object-cover shadow-sm">
-               <div class="hidden w-9 h-9 rounded-full bg-app-brand text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">${initialChar}</div>
-             </div>`
-          : fallbackAvatar;
 
         return `
-          <div class="bg-app-card dark:bg-darkapp-card rounded-xl shadow-sm overflow-hidden mb-3 transition-colors">
-            <div class="px-4 py-3 flex items-center justify-between hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors">
-              <button type="button" onclick="toggleAccordion(${emp.id})" class="flex items-center gap-3 flex-1 text-left min-w-0 cursor-pointer">
-                ${avatarHTML}
+          <div class="bg-app-card dark:bg-darkapp-card rounded-xl shadow-sm overflow-hidden transition-colors">
+            <button type="button" onclick="toggleAccordion(${emp.id})" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-app-bg/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer">
+              <div class="flex items-center space-x-3 min-w-0 flex-1">
+                ${emp.photoUrl 
+                  ? `<div class="relative w-10 h-10 shrink-0">
+                       <img src="${escapeHtml(emp.photoUrl)}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-10 h-10 rounded-full object-cover shadow-sm">
+                       <div class="hidden w-10 h-10 rounded-full bg-app-brand text-white flex items-center justify-center font-bold text-sm uppercase shadow-sm">${escapeHtml(emp.name.charAt(0))}</div>
+                     </div>`
+                  : `<div class="w-10 h-10 rounded-full bg-app-brand text-white flex items-center justify-center font-bold text-sm uppercase shrink-0 shadow-sm">${escapeHtml(emp.name.charAt(0))}</div>`
+                }
                 <div class="min-w-0 flex-1">
-                  <p class="font-bold text-sm text-app-title dark:text-darkapp-title truncate">${escapeHtml(emp.name)}</p>
-                  <p class="text-[11px] text-app-sub dark:text-darkapp-sub truncate">#${escapeHtml(emp.number)} · ${completedDaysCount}d completos ${hoursSummaryText}</p>
-                  <div class="flex items-center gap-1.5 flex-wrap mt-1">
-                    ${incidentChip}
-                    ${overtimeChip}
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="font-bold text-sm text-app-title dark:text-darkapp-title truncate">${escapeHtml(emp.name)}</p>
+                    ${incidentPillHTML}
+                    ${overtimePillHTML}
                   </div>
+                  <p class="text-[11px] text-app-sub dark:text-darkapp-sub font-medium mt-0.5 truncate">
+                    #${escapeHtml(emp.number)} · ${completedDaysCount}/7 días · ${escapeHtml(formatHoursCompact(workedHoursWeek))}/${escapeHtml(formatHoursCompact(scheduledHoursWeek))} hrs
+                  </p>
                 </div>
-              </button>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="openEmployeePhotos(${emp.id})" class="p-2 text-app-brand dark:text-teal-400 hover:bg-app-brand/20 dark:hover:bg-teal-500/20 rounded-lg transition-colors cursor-pointer" title="Ver galería de fotos">
-                  <i data-lucide="camera" class="w-5 h-5"></i>
-                </button>
-                <button type="button" onclick="toggleAccordion(${emp.id})" class="p-2 text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 transition-colors cursor-pointer">
-                  <i data-lucide="chevron-down" class="w-5 h-5 transition-transform duration-300" id="icon-${emp.id}"></i>
-                </button>
               </div>
-            </div>
-            <div id="content-${emp.id}" class="accordion-content bg-transparent px-4">
-              <div class="py-2">${daysHTML}</div>
+              <div class="flex items-center space-x-1.5 shrink-0 ml-2">
+                <span onclick="event.stopPropagation(); openGalleryModal(${emp.id}, '${safeName}')" class="text-xs font-bold text-app-brand dark:text-teal-400 bg-transparent hover:bg-app-brand/10 dark:hover:bg-teal-500/10 active:scale-[0.98] px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1 cursor-pointer" title="Ver fotos">
+                  <i data-lucide="images" class="w-4 h-4"></i>
+                  <span>Fotos</span>
+                </span>
+                <i data-lucide="chevron-down" id="icon-${emp.id}" class="w-5 h-5 text-app-sub dark:text-darkapp-sub transition-transform duration-200"></i>
+              </div>
+            </button>
+            <div id="content-${emp.id}" class="accordion-content bg-app-bg/30 dark:bg-slate-900/30 px-2">
+              ${daysHTML}
             </div>
           </div>
         `;
@@ -4289,26 +4485,15 @@
       hideRecordPopup();
       const content = document.getElementById(`content-${empId}`);
       const icon = document.getElementById(`icon-${empId}`);
-      if (content.classList.contains('open')) {
-        content.classList.remove('open');
-        icon.style.transform = 'rotate(0deg)';
-      } else {
-        content.classList.add('open');
-        icon.style.transform = 'rotate(180deg)';
-      }
+      if (!content || !icon) return;
+      const isOpen = content.classList.contains('open');
+      if (isOpen) { content.classList.remove('open'); icon.style.transform = 'rotate(0deg)'; }
+      else { content.classList.add('open'); icon.style.transform = 'rotate(180deg)'; }
     }
 
     // ============================================================================
-    // EDICIÓN DE TURNOS (SOPORTA VACACIONES/CAPACITACIÓN, MULTI-DÍA Y UNDO)
+    // EDICIÓN INDIVIDUAL DE TURNO + EXTENSIÓN A MÚLTIPLES DÍAS DE LA SEMANA
     // ============================================================================
-    function formatTo24HInput(timeStr) {
-      if (!timeStr) return '';
-      const normalized = normalizeDbTimeToHHMM(timeStr);
-      const parts = normalized.split(':');
-      if (parts.length < 2) return '';
-      return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
-    }
-
     function toggleEditShiftDropdown(event) {
       if (event) event.stopPropagation();
       const menu = document.getElementById('editShiftDropdownMenu');
@@ -4331,64 +4516,25 @@
       if (chevron) chevron.style.transform = 'rotate(0deg)';
     }
 
-    function selectEditShiftOption(value, labelText) {
-      document.getElementById('editShiftTemplateValue').value = value;
-      document.getElementById('editShiftSelectedLabel').textContent = labelText;
-      renderEditShiftDropdownMenu();
-      closeEditShiftDropdown();
-      handleEditShiftTemplateChange();
-    }
-
-    function renderEditShiftDropdownMenu() {
-      const menu = document.getElementById('editShiftDropdownMenu');
-      const currentVal = document.getElementById('editShiftTemplateValue')?.value || '__CUSTOM__';
-      if (!menu) return;
-
-      const sortedTemplates = getSortedShiftTemplates();
-
-      const templateItemsHTML = sortedTemplates.map(t => {
-        const tStart = formatTo24HInput(t.startTime);
-        const tEnd = formatTo24HInput(t.endTime);
-        const start12 = formatTime24To12Short(tStart);
-        const end12 = formatTime24To12Short(tEnd);
-        const label = `${start12} - ${end12} (${t.title})`;
-        const idStr = String(t.id);
-        const isSelected = currentVal === idStr;
-
-        return `
-          <button type="button" onclick="selectEditShiftOption('${escapeHtml(idStr)}', '${escapeHtml(label.replace(/'/g, "\\'"))}')" class="w-full px-4 py-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${isSelected ? 'bg-app-brand/10 dark:bg-teal-500/15 font-bold text-app-brand dark:text-teal-400' : 'font-medium text-app-title dark:text-darkapp-title hover:bg-slate-100 dark:hover:bg-slate-800'}">
-            <span class="truncate">${escapeHtml(start12)} - ${escapeHtml(end12)}</span>
-            <span class="text-[10px] text-app-sub dark:text-darkapp-sub truncate">${escapeHtml(t.title)}</span>
-          </button>
-        `;
-      }).join('');
-
-      const isCustomSelected = currentVal === '__CUSTOM__';
-      const customItemHTML = `
-        <button type="button" onclick="selectEditShiftOption('__CUSTOM__', 'Turno personalizado')" class="w-full px-4 py-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${isCustomSelected ? 'bg-app-brand/10 dark:bg-teal-500/15 font-bold text-app-brand dark:text-teal-400' : 'font-medium text-app-title dark:text-darkapp-title hover:bg-slate-100 dark:hover:bg-slate-800'}">
-          <span>Turno personalizado</span>
-          <span class="text-[10px] text-app-sub dark:text-darkapp-sub">Manual</span>
-        </button>
-      `;
-
-      menu.innerHTML = templateItemsHTML + customItemHTML;
-    }
-
-    function handleEditShiftTemplateChange() {
-      const selectedVal = document.getElementById('editShiftTemplateValue').value;
+    function selectEditShiftTemplate(templateIdStr, labelText, startVal = null, endVal = null) {
+      const hiddenInput = document.getElementById('editShiftTemplateValue');
+      const labelSpan = document.getElementById('editShiftSelectedLabel');
       const customInputs = document.getElementById('customShiftHoursInputs');
 
-      if (selectedVal === '__CUSTOM__') {
+      hiddenInput.value = templateIdStr;
+      labelSpan.textContent = labelText;
+
+      if (templateIdStr === '__CUSTOM__') {
         if (customInputs) customInputs.classList.remove('hidden');
       } else {
-        const tpl = shiftTemplates.find(t => String(t.id) === String(selectedVal));
-        if (tpl) {
-          document.getElementById('editStartTime').value = formatTo24HInput(tpl.startTime);
-          document.getElementById('editEndTime').value = formatTo24HInput(tpl.endTime);
-        }
+        if (startVal !== null) setTimeFieldValue('editStartTime', formatTo24HInput(startVal));
+        if (endVal !== null) setTimeFieldValue('editEndTime', formatTo24HInput(endVal));
         if (customInputs) customInputs.classList.add('hidden');
       }
+
       updateEditOvernightWarning();
+      renderEditShiftDropdownMenu();
+      closeEditShiftDropdown();
     }
 
     function updateEditOvernightWarning() {
@@ -4402,18 +4548,54 @@
       else warn.classList.add('hidden');
     }
 
+    function renderEditShiftDropdownMenu(matchedTemplateId = null) {
+      const menu = document.getElementById('editShiftDropdownMenu');
+      const currentVal = matchedTemplateId !== null
+        ? String(matchedTemplateId)
+        : (document.getElementById('editShiftTemplateValue')?.value || '__CUSTOM__');
+
+      if (!menu) return;
+
+      const sortedTemplates = getSortedShiftTemplates();
+
+      const customOptionHTML = `
+        <button type="button" onclick="selectEditShiftTemplate('__CUSTOM__', 'Turno personalizado')" class="w-full px-4 py-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${currentVal === '__CUSTOM__' ? 'bg-app-brand/10 dark:bg-teal-500/15 font-bold text-app-brand dark:text-teal-400' : 'font-semibold text-app-title dark:text-darkapp-title hover:bg-slate-100 dark:hover:bg-slate-800'}">
+          <span class="truncate">Turno personalizado</span>
+          <span class="text-[10px] text-app-sub dark:text-darkapp-sub shrink-0">Manual</span>
+        </button>
+      `;
+
+      const templateOptionsHTML = sortedTemplates.map(t => {
+        const tIdStr = String(t.id);
+        const start12 = formatTime24To12Short(t.startTime);
+        const end12 = formatTime24To12Short(t.endTime);
+        const displayLabel = `${start12} - ${end12} (${t.title})`;
+        const isSelected = currentVal === tIdStr;
+        const safeLabel = escapeHtml(displayLabel).replace(/'/g, "\\'");
+        const safeStart = escapeHtml(t.startTime || '').replace(/'/g, "\\'");
+        const safeEnd = escapeHtml(t.endTime || '').replace(/'/g, "\\'");
+
+        return `
+          <button type="button" onclick="selectEditShiftTemplate('${escapeHtml(tIdStr)}', '${safeLabel}', '${safeStart}', '${safeEnd}')" class="w-full px-4 py-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${isSelected ? 'bg-app-brand/10 dark:bg-teal-500/15 font-bold text-app-brand dark:text-teal-400' : 'font-medium text-app-title dark:text-darkapp-title hover:bg-slate-100 dark:hover:bg-slate-800'}">
+            <span class="truncate">${escapeHtml(displayLabel)}</span>
+          </button>
+        `;
+      }).join('');
+
+      menu.innerHTML = templateOptionsHTML + customOptionHTML;
+    }
+
     function renderEditShiftWeekDaysRow() {
       const container = document.getElementById('editShiftWeekDaysRow');
       if (!container) return;
       const days = getWeekDateStringsForOffset(currentWeekOffset);
 
       container.innerHTML = days.map(d => {
-        const isPrimary = d.dateStr === editingDateStr;
-        const isExtra = editExtraSelectedDates.has(d.dateStr);
-        const active = isPrimary || isExtra;
+        const isBaseDay = d.dateStr === editingDateStr;
+        const isChecked = isBaseDay || editExtraSelectedDates.has(d.dateStr);
         return `
-          <button type="button" onclick="toggleEditExtraDay('${d.dateStr}')" class="py-1.5 px-0.5 rounded-lg text-center border transition-all cursor-pointer ${active ? 'bg-app-brand text-white border-app-brand font-bold' : 'bg-white/80 dark:bg-slate-900/80 text-app-sub dark:text-darkapp-sub border-app-border/40 dark:border-slate-700/50 font-semibold'} ${isPrimary ? 'ring-1 ring-teal-300' : ''}">
-            <span class="block text-[9px] leading-tight">${d.shortName}</span>
+          <button type="button" onclick="toggleEditExtraDay('${d.dateStr}')" class="py-1.5 px-1 rounded-xl text-center transition-all border cursor-pointer ${isBaseDay ? 'bg-app-brand/20 text-app-brand dark:text-teal-300 border-app-brand font-extrabold' : isChecked ? 'bg-app-brand text-white border-app-brand font-bold shadow-sm' : 'bg-white/80 dark:bg-slate-900/80 text-app-sub dark:text-darkapp-sub border-app-border/50 dark:border-slate-700/50 font-semibold'}" title="${isBaseDay ? 'Día actual (siempre incluido)' : 'Alternar día'}">
+            <span class="block text-[10px] leading-tight">${d.shortName}</span>
             <span class="block text-[10px] leading-tight mt-0.5">${d.dayNum}</span>
           </button>
         `;
@@ -4421,7 +4603,7 @@
     }
 
     function toggleEditExtraDay(dateStr) {
-      if (dateStr === editingDateStr) return; // El día principal siempre está incluido
+      if (dateStr === editingDateStr) return;
       if (editExtraSelectedDates.has(dateStr)) editExtraSelectedDates.delete(dateStr);
       else editExtraSelectedDates.add(dateStr);
       renderEditShiftWeekDaysRow();
@@ -4435,95 +4617,86 @@
       renderEditShiftWeekDaysRow();
     }
 
-    async function openEditShiftModal(empId, dateStr, dayName) {
+    async function openEditShiftModal(empId, dateStr, empName, dayLabel) {
       hideRecordPopup();
-      const emp = employees.find(e => e.id === empId && isActiveEmployee(e));
-      if (!emp) {
-        showToast('No se puede editar el turno de un empleado inactivo.', { type: 'warning' });
-        return;
-      }
-
       editingEmpId = empId;
       editingDateStr = dateStr;
       editExtraSelectedDates = new Set();
 
       await loadShiftTemplates();
+
+      const emp = employees.find(e => e.id === empId);
+      const sched = emp && emp.turnos ? emp.turnos[dateStr] : null;
+
+      document.getElementById('editShiftSubtitle').textContent = `${empName} · ${dayLabel}`;
       renderEditShiftWeekDaysRow();
 
-      const sched = (emp.turnos && emp.turnos[dateStr]) ? emp.turnos[dateStr] : null;
-      document.getElementById('editShiftSubtitle').textContent = `${emp.name} · ${dayName} (${dateStr})`;
-
-      const upperStart = sched && sched.startTime ? String(sched.startTime).toUpperCase() : '';
       let initialStart = '09:00';
       let initialEnd = '18:00';
+      let initialMode = 'WORK';
 
-      if (NON_WORK_SHIFTS.includes(upperStart)) {
-        setShiftMode(upperStart);
-      } else {
-        setShiftMode('WORK');
-        if (sched && sched.startTime) initialStart = formatTo24HInput(sched.startTime) || '09:00';
-        if (sched && sched.endTime) initialEnd = formatTo24HInput(sched.endTime) || '18:00';
+      if (sched && sched.startTime) {
+        const upper = String(sched.startTime).toUpperCase();
+        if (NON_WORK_SHIFTS.includes(upper)) {
+          initialMode = upper;
+        } else {
+          initialMode = 'WORK';
+          initialStart = formatTo24HInput(sched.startTime);
+          initialEnd = sched.endTime ? formatTo24HInput(sched.endTime) : '18:00';
+        }
       }
 
-      document.getElementById('editStartTime').value = initialStart;
-      document.getElementById('editEndTime').value = initialEnd;
+      setTimeFieldValue('editStartTime', initialStart);
+      setTimeFieldValue('editEndTime', initialEnd);
 
-      const sortedTemplates = getSortedShiftTemplates();
-      const matchingTemplate = sortedTemplates.find(t =>
+      const matchedTemplate = shiftTemplates.find(t =>
         formatTo24HInput(t.startTime) === initialStart &&
         formatTo24HInput(t.endTime) === initialEnd
       );
 
-      if (matchingTemplate) {
-        const s12 = formatTime24To12Short(formatTo24HInput(matchingTemplate.startTime));
-        const e12 = formatTime24To12Short(formatTo24HInput(matchingTemplate.endTime));
-        document.getElementById('editShiftTemplateValue').value = String(matchingTemplate.id);
-        document.getElementById('editShiftSelectedLabel').textContent = `${s12} - ${e12} (${matchingTemplate.title})`;
+      if (matchedTemplate) {
+        const start12 = formatTime24To12Short(matchedTemplate.startTime);
+        const end12 = formatTime24To12Short(matchedTemplate.endTime);
+        selectEditShiftTemplate(
+          String(matchedTemplate.id),
+          `${start12} - ${end12} (${matchedTemplate.title})`,
+          matchedTemplate.startTime,
+          matchedTemplate.endTime
+        );
       } else {
-        document.getElementById('editShiftTemplateValue').value = '__CUSTOM__';
-        document.getElementById('editShiftSelectedLabel').textContent = 'Turno personalizado';
+        selectEditShiftTemplate('__CUSTOM__', 'Turno personalizado');
       }
 
-      renderEditShiftDropdownMenu();
-      closeEditShiftDropdown();
-      handleEditShiftTemplateChange();
-
+      setShiftMode(initialMode);
+      updateEditOvernightWarning();
       document.getElementById('modalEditShift').classList.remove('hidden');
       lucide.createIcons();
     }
 
-    function closeEditShiftModal() {
-      closeEditShiftDropdown();
-      document.getElementById('modalEditShift').classList.add('hidden');
-      editingEmpId = null;
-      editingDateStr = null;
-      editExtraSelectedDates = new Set();
-    }
-
     function setShiftMode(mode) {
       currentEditMode = mode;
-      const buttons = {
-        WORK: document.getElementById('btnTypeWork'),
-        LIBRE: document.getElementById('btnTypeFree'),
-        VACACIONES: document.getElementById('btnTypeVacaciones'),
-        CAPAC: document.getElementById('btnTypeCapac')
-      };
+      const activeClass = 'py-2.5 px-3 rounded-xl text-xs font-bold border border-app-brand dark:border-teal-500 bg-app-brand/10 dark:bg-teal-500/10 text-app-brand dark:text-teal-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+      const inactiveClass = 'py-2.5 px-3 rounded-xl text-xs font-bold border border-transparent bg-app-bg dark:bg-slate-800 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+
+      const btnWork = document.getElementById('btnTypeWork');
+      const btnFree = document.getElementById('btnTypeFree');
+      const btnVac = document.getElementById('btnTypeVacaciones');
+      const btnCap = document.getElementById('btnTypeCapac');
+
+      btnWork.className = mode === 'WORK' ? activeClass : inactiveClass;
+      btnFree.className = mode === 'LIBRE' ? activeClass : inactiveClass;
+      if (btnVac) btnVac.className = mode === 'VACACIONES' ? activeClass : inactiveClass;
+      if (btnCap) btnCap.className = mode === 'CAPAC' ? activeClass : inactiveClass;
+
       const workContainer = document.getElementById('workHoursContainer');
       const freeNotice = document.getElementById('freeDayNotice');
       const freeNoticeText = document.getElementById('freeDayNoticeText');
 
-      const activeClass = 'py-2.5 px-3 rounded-xl text-xs font-bold border border-app-brand dark:border-teal-500 bg-app-brand/10 dark:bg-teal-500/10 text-app-brand dark:text-teal-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer';
-      const inactiveClass = 'py-2.5 px-3 rounded-xl text-xs font-bold border border-transparent bg-app-bg dark:bg-slate-800 text-app-sub dark:text-darkapp-sub transition-all flex items-center justify-center gap-1.5 cursor-pointer';
-
-      Object.keys(buttons).forEach(k => {
-        if (buttons[k]) buttons[k].className = k === mode ? activeClass : inactiveClass;
-      });
-
       if (mode === 'WORK') {
         workContainer.classList.remove('hidden');
         freeNotice.classList.add('hidden');
-        closeEditShiftDropdown();
       } else {
+        closeEditShiftDropdown();
         workContainer.classList.add('hidden');
         freeNotice.classList.remove('hidden');
         const labelMap = {
@@ -4537,44 +4710,61 @@
       }
     }
 
+    function formatTo24HInput(timeStr) {
+      if (!timeStr) return '';
+      const normalized = normalizeDbTimeToHHMM(timeStr);
+      const parts = String(normalized).trim().split(':');
+      if (parts.length >= 2) {
+        return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
+      }
+      return String(normalized).trim();
+    }
+
+    function closeEditShiftModal() {
+      closeEditShiftDropdown();
+      document.getElementById('modalEditShift').classList.add('hidden');
+      editingEmpId = null;
+      editingDateStr = null;
+      editExtraSelectedDates = new Set();
+    }
+
     async function saveEditedShift() {
       if (!editingEmpId || !editingDateStr) return;
       const emp = employees.find(e => e.id === editingEmpId && isActiveEmployee(e));
-      if (!emp) {
-        showToast('No se puede guardar el turno de un empleado inactivo.', { type: 'warning' });
-        return;
-      }
-
-      const prevTurnosSnapshot = JSON.parse(JSON.stringify(emp.turnos || {}));
-      const targetDates = [editingDateStr, ...Array.from(editExtraSelectedDates)];
-
-      let shiftData = null;
-      if (currentEditMode !== 'WORK') {
-        shiftData = { startTime: currentEditMode, endTime: null };
-      } else {
-        const startVal = formatTo24HInput(document.getElementById('editStartTime').value);
-        const endVal = formatTo24HInput(document.getElementById('editEndTime').value);
-        if (!startVal) {
-          showToast('Por favor ingresa una hora de entrada válida.', { type: 'warning' });
-          return;
-        }
-        shiftData = { startTime: startVal, endTime: endVal || null };
-      }
+      if (!emp) return;
 
       const btn = document.getElementById('btnSaveShift');
       const originalText = btn.textContent;
       btn.textContent = 'Guardando...';
       btn.disabled = true;
 
-      const updatedTurnos = { ...(emp.turnos || {}) };
-      const patch = {};
-      targetDates.forEach(dStr => {
-        updatedTurnos[dStr] = { ...shiftData };
-        patch[dStr] = { ...shiftData };
-      });
-      emp.turnos = updatedTurnos;
+      let shiftValue = null;
+      if (currentEditMode !== 'WORK') {
+        shiftValue = { startTime: currentEditMode, endTime: null };
+      } else {
+        const startVal = formatTo24HInput(document.getElementById('editStartTime').value);
+        const endVal = formatTo24HInput(document.getElementById('editEndTime').value);
+        if (!startVal) {
+          showToast('Por favor ingresa una hora de entrada válida.', { type: 'warning' });
+          btn.textContent = originalText;
+          btn.disabled = false;
+          return;
+        }
+        shiftValue = { startTime: startVal, endTime: endVal || null };
+      }
 
-      let savedRemote = false;
+      const prevTurnos = JSON.parse(JSON.stringify(emp.turnos || {}));
+      const updatedTurnos = { ...(emp.turnos || {}) };
+      const targetDates = [editingDateStr, ...Array.from(editExtraSelectedDates)];
+      const patch = {};
+
+      targetDates.forEach(dStr => {
+        updatedTurnos[dStr] = { ...shiftValue };
+        patch[dStr] = { ...shiftValue };
+      });
+
+      emp.turnos = updatedTurnos;
+      const nowIso = new Date().toISOString();
 
       try {
         if (navigator.onLine) {
@@ -4582,24 +4772,21 @@
             .from('empleados')
             .update({
               turnos: updatedTurnos,
-              turnos_actualizados_at: new Date().toISOString()
+              turnos_actualizados_at: nowIso
             })
-            .eq('id', editingEmpId)
+            .eq('id', emp.id)
             .eq('activo', true);
 
           if (error) {
-            console.warn('[Turno] Error guardando en Supabase, encolando:', error.message);
             await enqueueOfflineMutation({
               type: 'UPDATE_EMPLOYEE_TURNOS',
-              payload: { empId: editingEmpId, turnosPatch: patch, updatedAt: new Date().toISOString() }
+              payload: { empId: emp.id, turnosPatch: patch, updatedAt: nowIso }
             });
-          } else {
-            savedRemote = true;
           }
         } else {
           await enqueueOfflineMutation({
             type: 'UPDATE_EMPLOYEE_TURNOS',
-            payload: { empId: editingEmpId, turnosPatch: patch, updatedAt: new Date().toISOString() }
+            payload: { empId: emp.id, turnosPatch: patch, updatedAt: nowIso }
           });
         }
 
@@ -4609,15 +4796,31 @@
         renderAdminView();
 
         showToast(
-          savedRemote
-            ? `Turno guardado (${targetDates.length} día${targetDates.length === 1 ? '' : 's'}).`
-            : 'Guardado en cola offline. Se sincronizará al volver la conexión.',
+          targetDates.length > 1
+            ? `Turno guardado en ${targetDates.length} días de la semana.`
+            : 'Turno guardado correctamente.',
           {
-            type: savedRemote ? 'success' : 'warning',
+            type: navigator.onLine ? 'success' : 'warning',
             actionLabel: 'Deshacer',
-            duration: 6000,
+            duration: 5500,
             onAction: async () => {
-              await undoBulkShiftSnapshots([{ empId: emp.id, turnos: prevTurnosSnapshot }]);
+              emp.turnos = prevTurnos;
+              await setAdminCache('empleados', employees);
+              if (navigator.onLine) {
+                await supabaseClient
+                  .from('empleados')
+                  .update({ turnos: prevTurnos, turnos_actualizados_at: new Date().toISOString() })
+                  .eq('id', emp.id)
+                  .eq('activo', true);
+              } else {
+                await enqueueOfflineMutation({
+                  type: 'UPDATE_EMPLOYEE_TURNOS',
+                  payload: { empId: emp.id, turnosPatch: prevTurnos, updatedAt: new Date().toISOString() }
+                });
+              }
+              await updateOutboxBadge();
+              renderAdminView();
+              showToast('Turno revertido.', { type: 'info', duration: 2400 });
             }
           }
         );
@@ -4628,7 +4831,7 @@
     }
 
     // ============================================================================
-    // IMPORTADOR DE EXCEL
+    // IMPORTACIÓN EXCEL (CON DEDUPLICACIÓN POR EMPLEADO + FECHA)
     // ============================================================================
     function openImportModal() {
       hideRecordPopup();
@@ -4642,297 +4845,339 @@
       document.getElementById('modalImport').classList.add('hidden');
     }
 
-    function parseExcelTime(val) {
-      if (val === undefined || val === null || val === '') return null;
-      if (typeof val === 'number') {
-        const totalSeconds = Math.round(val * 86400);
-        const hours = Math.floor(totalSeconds / 3600) % 24;
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    function parseExcelDateCell(cellVal, yearHint = new Date().getFullYear()) {
+      if (!cellVal) return null;
+      if (cellVal instanceof Date && !isNaN(cellVal)) {
+        return `${cellVal.getFullYear()}-${String(cellVal.getMonth()+1).padStart(2,'0')}-${String(cellVal.getDate()).padStart(2,'0')}`;
       }
-      const str = String(val).trim().toUpperCase();
-      if (str === 'LIBRE' || str === 'DESCANSO' || str === 'OFF') return 'LIBRE';
-      if (str === 'VACACIONES' || str === 'VAC') return 'VACACIONES';
-      if (str.startsWith('CAPAC')) return 'CAPAC';
+      if (typeof cellVal === 'number' && cellVal > 20000) {
+        const utcDays = Math.floor(cellVal - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+      }
 
-      const timeMatch = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/);
-      if (timeMatch) {
-        let h = parseInt(timeMatch[1], 10);
-        const m = timeMatch[2];
-        const mer = timeMatch[3];
-        if (mer === 'PM' && h < 12) h += 12;
-        if (mer === 'AM' && h === 12) h = 0;
-        return `${String(h).padStart(2, '0')}:${m}`;
-      }
-      return null;
-    }
-
-    function parseExcelDate(val, fallbackYear) {
-      if (!val) return null;
-      if (val instanceof Date && !isNaN(val)) {
-        const y = val.getFullYear();
-        const m = String(val.getMonth() + 1).padStart(2, '0');
-        const d = String(val.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      if (typeof val === 'number') {
-        const utc_days = Math.floor(val - 25569);
-        const date_info = new Date(utc_days * 86400 * 1000);
-        const y = date_info.getUTCFullYear();
-        const m = String(date_info.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(date_info.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      const str = String(val).trim();
+      const str = String(cellVal).trim();
       const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
       if (isoMatch) {
         return `${isoMatch[1]}-${isoMatch[2].padStart(2,'0')}-${isoMatch[3].padStart(2,'0')}`;
       }
+
       const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?$/);
       if (dmyMatch) {
-        const day = dmyMatch[1].padStart(2, '0');
-        const month = dmyMatch[2].padStart(2, '0');
-        let year = fallbackYear || new Date().getFullYear();
-        if (dmyMatch[3]) {
-          year = dmyMatch[3].length === 2 ? `20${dmyMatch[3]}` : dmyMatch[3];
+        const day = parseInt(dmyMatch[1], 10);
+        const month = parseInt(dmyMatch[2], 10);
+        let year = dmyMatch[3] ? parseInt(dmyMatch[3], 10) : yearHint;
+        if (year < 100) year += 2000;
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
         }
-        return `${year}-${month}-${day}`;
       }
+
+      const meses = { ene:0, feb:1, mar:2, abr:3, may:4, jun:5, jul:6, ago:7, sep:8, oct:9, nov:10, dic:11 };
+      const mText = str.toLowerCase().match(/(\d{1,2})\s*(?:de\s*)?([a-z]{3})/);
+      if (mText && meses[mText[2]] !== undefined) {
+        const d = new Date(yearHint, meses[mText[2]], parseInt(mText[1], 10));
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      }
+
       return null;
+    }
+
+    function parseShiftValue(rawVal) {
+      if (rawVal === null || rawVal === undefined) return null;
+      const str = String(rawVal).trim();
+      if (!str || str === '-' || str === '--') return null;
+
+      const upper = str.toUpperCase();
+      if (upper === 'LIBRE' || upper === 'DESCANSO' || upper === 'OFF' || upper === 'REST' || upper === 'D') {
+        return { startTime: 'LIBRE', endTime: null };
+      }
+      if (upper.startsWith('VAC')) {
+        return { startTime: 'VACACIONES', endTime: null };
+      }
+      if (upper.startsWith('CAPAC')) {
+        return { startTime: 'CAPAC', endTime: null };
+      }
+
+      const timeMatches = [...str.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM|am|pm)?/g)]
+        .filter(m => m[2] !== undefined || m[3] !== undefined);
+
+      const to24h = (hStr, minStr, mer) => {
+        let h = parseInt(hStr, 10);
+        const min = minStr ? parseInt(minStr, 10) : 0;
+        if (mer) {
+          const mUp = mer.toUpperCase();
+          if (mUp === 'PM' && h < 12) h += 12;
+          if (mUp === 'AM' && h === 12) h = 0;
+        }
+        return `${String(h).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
+      };
+
+      if (timeMatches.length >= 2) {
+        return {
+          startTime: to24h(timeMatches[0][1], timeMatches[0][2], timeMatches[0][3]),
+          endTime: to24h(timeMatches[1][1], timeMatches[1][2], timeMatches[1][3])
+        };
+      } else if (timeMatches.length === 1) {
+        return {
+          startTime: to24h(timeMatches[0][1], timeMatches[0][2], timeMatches[0][3]),
+          endTime: null
+        };
+      }
+
+      return null;
+    }
+
+    function normalizeName(name) {
+      return String(name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, "").trim();
     }
 
     async function handleExcelFile(file) {
       if (!file) return;
-      const statusEl = document.getElementById('importStatus');
-      statusEl.innerHTML = `<div class="flex items-center justify-center gap-2 text-xs font-bold text-app-brand dark:text-teal-400 py-2"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Procesando archivo Excel...</div>`;
+      const statusDiv = document.getElementById('importStatus');
+      statusDiv.innerHTML = `<div class="flex items-center gap-2 text-xs font-semibold text-app-brand dark:text-teal-400"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Leyendo y procesando Excel...</div>`;
       lucide.createIcons();
 
       try {
-        const activeEmployees = employees.filter(isActiveEmployee);
-        const empByNum = new Map();
-        activeEmployees.forEach(e => {
-          if (e.number) {
-            empByNum.set(String(e.number).trim(), e);
-            const stripped = String(e.number).trim().replace(/^0+/, '');
-            if (stripped) empByNum.set(stripped, e);
-          }
-        });
-
-        const arrayBuffer = await file.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
         const firstSheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[firstSheetName];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const worksheet = workbook.Sheets[firstSheetName];
+        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
         if (!rows || rows.length < 2) {
-          throw new Error('El archivo Excel está vacío o no tiene el formato esperado.');
+          throw new Error("El archivo Excel parece estar vacío o no tiene suficientes filas.");
         }
 
-        const updatesByEmpId = new Map();
-        let matchedRowsCount = 0;
+        const activeEmployees = employees.filter(isActiveEmployee);
+        if (!activeEmployees.length) {
+          throw new Error("No hay empleados activos en la Nube para asignar horarios.");
+        }
 
-        const { monday } = getWeekData(currentWeekOffset);
-        const defaultYear = monday.getFullYear();
+        let headerRowIdx = -1;
+        let dateColumns = {};
 
-        for (let r = 0; r < rows.length; r++) {
+        for (let r = 0; r < Math.min(15, rows.length); r++) {
           const row = rows[r];
-          if (!row || row.length === 0) continue;
-
-          let foundEmp = null;
-          for (let c = 0; c < Math.min(row.length, 4); c++) {
-            const cellStr = String(row[c] || '').trim();
-            if (!cellStr) continue;
-            if (empByNum.has(cellStr)) {
-              foundEmp = empByNum.get(cellStr);
-              break;
-            }
-            const stripped = cellStr.replace(/^0+/, '');
-            if (stripped && empByNum.has(stripped)) {
-              foundEmp = empByNum.get(stripped);
-              break;
-            }
-          }
-
-          if (!foundEmp) continue;
-
-          let dateStr = null;
-          let startTime = null;
-          let endTime = null;
-
+          let foundDates = 0;
+          const tempMap = {};
           for (let c = 0; c < row.length; c++) {
-            const val = row[c];
-            if (!dateStr) {
-              const parsedD = parseExcelDate(val, defaultYear);
-              if (parsedD) {
-                dateStr = parsedD;
-                continue;
-              }
-            }
-            const parsedT = parseExcelTime(val);
-            if (parsedT) {
-              if (!startTime) startTime = parsedT;
-              else if (!endTime) endTime = parsedT;
+            const parsedDate = parseExcelDateCell(row[c]);
+            if (parsedDate) {
+              tempMap[c] = parsedDate;
+              foundDates++;
             }
           }
-
-          if (dateStr && startTime) {
-            if (!updatesByEmpId.has(foundEmp.id)) {
-              updatesByEmpId.set(foundEmp.id, { emp: foundEmp, turnosPatch: {} });
-            }
-            const entry = updatesByEmpId.get(foundEmp.id);
-            if (NON_WORK_SHIFTS.includes(startTime)) {
-              entry.turnosPatch[dateStr] = { startTime: startTime, endTime: null };
-            } else {
-              entry.turnosPatch[dateStr] = { startTime: startTime, endTime: endTime || null };
-            }
-            matchedRowsCount++;
+          if (foundDates >= 2) {
+            headerRowIdx = r;
+            dateColumns = tempMap;
+            break;
           }
         }
 
-        if (matchedRowsCount === 0 && updatesByEmpId.size === 0) {
-          throw new Error('No se encontraron filas válidas con #empleado activo, fecha y horario.');
+        if (headerRowIdx === -1) {
+          throw new Error("No se detectaron columnas de fechas en los encabezados del Excel.");
         }
 
-        statusEl.innerHTML = `<div class="flex items-center justify-center gap-2 text-xs font-bold text-app-brand dark:text-teal-400 py-2"><i data-lucide="cloud-upload" class="w-4 h-4 animate-bounce"></i> Actualizando ${updatesByEmpId.size} Minisers...</div>`;
+        const empUpdatesMap = new Map();
+        const dedupedPairsCountMap = new Map();
+        let matchedEmployeesCount = 0;
+
+        for (let r = headerRowIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row || row.every(cell => String(cell).trim() === '')) continue;
+
+          let matchedEmp = null;
+          for (let c = 0; c < row.length; c++) {
+            if (dateColumns[c] !== undefined) continue;
+            const cellStr = String(row[c]).trim();
+            if (!cellStr) continue;
+
+            const cleanNum = cellStr.replace(/[^0-9]/g, '');
+            if (cleanNum && cleanNum.length >= 2 && cleanNum === cellStr.replace(/\s+/g, '')) {
+              matchedEmp = activeEmployees.find(e => String(e.number).replace(/[^0-9]/g, '') === cleanNum);
+              if (matchedEmp) break;
+            }
+
+            const normCell = normalizeName(cellStr);
+            if (normCell.length >= 3) {
+              matchedEmp = activeEmployees.find(e => {
+                const normEmp = normalizeName(e.name);
+                return normEmp.includes(normCell) || normCell.includes(normEmp);
+              });
+              if (matchedEmp) break;
+            }
+          }
+
+          if (!matchedEmp) continue;
+
+          if (!empUpdatesMap.has(matchedEmp.id)) {
+            empUpdatesMap.set(matchedEmp.id, {
+              emp: matchedEmp,
+              turnos: { ...(matchedEmp.turnos || {}) }
+            });
+            dedupedPairsCountMap.set(matchedEmp.id, new Set());
+            matchedEmployeesCount++;
+          }
+
+          const empEntry = empUpdatesMap.get(matchedEmp.id);
+          const seenDatesForEmp = dedupedPairsCountMap.get(matchedEmp.id);
+
+          for (const [colIdxStr, dateStr] of Object.entries(dateColumns)) {
+            const colIdx = parseInt(colIdxStr, 10);
+            const shiftObj = parseShiftValue(row[colIdx]);
+            if (shiftObj) {
+              empEntry.turnos[dateStr] = shiftObj;
+              seenDatesForEmp.add(dateStr);
+            }
+          }
+        }
+
+        if (matchedEmployeesCount === 0) {
+          throw new Error("No se pudo asociar ninguna fila del Excel con los Minisers activos registrados.");
+        }
+
+        let totalUniqueShiftsUpdated = 0;
+        dedupedPairsCountMap.forEach(dateSet => {
+          totalUniqueShiftsUpdated += dateSet.size;
+        });
+
+        statusDiv.innerHTML = `<div class="flex items-center gap-2 text-xs font-semibold text-app-brand dark:text-teal-400"><i data-lucide="cloud-upload" class="w-4 h-4 animate-bounce"></i> Subiendo ${totalUniqueShiftsUpdated} turno(s) de ${matchedEmployeesCount} Miniser(s)...</div>`;
         lucide.createIcons();
 
-        let cloudErrors = 0;
-        let queuedCount = 0;
-
-        for (const [empId, item] of updatesByEmpId.entries()) {
-          const mergedTurnos = { ...(item.emp.turnos || {}), ...item.turnosPatch };
-          item.emp.turnos = mergedTurnos;
-
+        const nowIso = new Date().toISOString();
+        for (const [, entry] of empUpdatesMap.entries()) {
+          entry.emp.turnos = entry.turnos;
           if (navigator.onLine) {
             const { error } = await supabaseClient
               .from('empleados')
               .update({
-                turnos: mergedTurnos,
-                turnos_actualizados_at: new Date().toISOString()
+                turnos: entry.turnos,
+                turnos_actualizados_at: nowIso
               })
-              .eq('id', empId)
+              .eq('id', entry.emp.id)
               .eq('activo', true);
 
             if (error) {
-              cloudErrors++;
               await enqueueOfflineMutation({
                 type: 'UPDATE_EMPLOYEE_TURNOS',
-                payload: { empId, turnosPatch: item.turnosPatch, updatedAt: new Date().toISOString() }
+                payload: { empId: entry.emp.id, turnosPatch: entry.turnos, updatedAt: nowIso }
               });
-              queuedCount++;
             }
           } else {
             await enqueueOfflineMutation({
               type: 'UPDATE_EMPLOYEE_TURNOS',
-              payload: { empId, turnosPatch: item.turnosPatch, updatedAt: new Date().toISOString() }
+              payload: { empId: entry.emp.id, turnosPatch: entry.turnos, updatedAt: nowIso }
             });
-            queuedCount++;
           }
         }
 
         await setAdminCache('empleados', employees);
         await updateOutboxBadge();
-        renderAdminView();
 
-        if (queuedCount > 0) {
-          statusEl.innerHTML = `
-            <div class="bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 rounded-xl p-3 text-xs font-semibold text-center">
-              Se procesaron ${matchedRowsCount} registros en ${updatesByEmpId.size} Minisers. ${queuedCount} actualización(es) quedaron en cola offline para sincronizar.
-            </div>
-          `;
-        } else {
-          statusEl.innerHTML = `
-            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 rounded-xl p-3 text-xs font-bold text-center">
-              ¡Listo! Se actualizaron ${matchedRowsCount} turnos en ${updatesByEmpId.size} Minisers en la Nube.
-            </div>
-          `;
-        }
-        lucide.createIcons();
-
-      } catch (err) {
-        console.error('Error importando Excel:', err);
-        statusEl.innerHTML = `
-          <div class="bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 rounded-xl p-3 text-xs font-semibold text-center">
-            ${escapeHtml(err.message || 'Error al procesar el archivo Excel.')}
+        statusDiv.innerHTML = `
+          <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 p-3 rounded-xl text-xs font-semibold">
+            ¡Listo! Se actualizaron <strong>${totalUniqueShiftsUpdated}</strong> turno(s) únicos en <strong>${matchedEmployeesCount}</strong> Miniser(s).
           </div>
         `;
-        lucide.createIcons();
+        renderAdminView();
+
+      } catch (err) {
+        console.error("Error importando Excel:", err);
+        statusDiv.innerHTML = `
+          <div class="bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 p-3 rounded-xl text-xs font-semibold">
+            Error: ${escapeHtml(err.message)}
+          </div>
+        `;
       }
     }
 
     // ============================================================================
-    // GALERÍA DE FOTOS Y LIGHTBOX
+    // GALERÍA, LIGHTBOX Y ELIMINACIÓN EN NUBE + STORAGE
     // ============================================================================
-    function openEmployeePhotos(empId) {
+    function extractStoragePathFromPublicUrl(url) {
+      if (!url || typeof url !== 'string') return null;
+      const marker = '/object/public/fotos-checador/';
+      const idx = url.indexOf(marker);
+      if (idx === -1) return null;
+      const rawPath = url.slice(idx + marker.length).split('?')[0];
+      return decodeURIComponent(rawPath);
+    }
+
+    function openGalleryModal(empId, empName) {
       hideRecordPopup();
       const emp = employees.find(e => e.id === empId);
       if (!emp) return;
 
-      const { monday, sunday } = getWeekData(currentWeekOffset);
-      const empRecords = allRecords.filter(r => {
-        if (r.employeeId !== empId) return false;
-        const rDate = new Date(r.date + 'T12:00:00');
-        return rDate >= monday && rDate <= sunday;
-      });
+      document.getElementById('modalPhotosTitle').textContent = `${empName} (#${emp.number})`;
+      const contentDiv = document.getElementById('modalPhotosContent');
+      
+      const empRecords = allRecords
+        .filter(r => r.employeeId === empId && r.photo)
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-      document.getElementById('modalPhotosTitle').textContent = `${emp.name} (#${emp.number})`;
-      const contentEl = document.getElementById('modalPhotosContent');
-
-      const recordsByDate = new Map();
-      empRecords.forEach(r => {
-        if (!recordsByDate.has(r.date)) recordsByDate.set(r.date, []);
-        recordsByDate.get(r.date).push(r);
-      });
-
-      const sortedDates = Array.from(recordsByDate.keys()).sort();
-
-      if (sortedDates.length === 0) {
-        contentEl.innerHTML = `
+      if (empRecords.length === 0) {
+        contentDiv.innerHTML = `
           <div class="flex flex-col items-center justify-center py-12 text-app-sub dark:text-darkapp-sub">
             <i data-lucide="camera-off" class="w-12 h-12 mb-3 opacity-30"></i>
-            <p class="text-sm font-medium">No hay fotografías registradas en esta semana.</p>
+            <p class="text-sm font-medium">No hay fotografías de registros para este Miniser.</p>
           </div>
         `;
-      } else {
-        contentEl.innerHTML = sortedDates.map(dateStr => {
-          const dayRecs = recordsByDate.get(dateStr).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-          const dObj = new Date(dateStr + 'T12:00:00');
-          const dayLabel = dObj.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' });
+        document.getElementById('modalPhotos').classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
 
-          const cardsHTML = dayRecs.map(rec => {
-            const typeObj = CHECK_TYPES.find(t => t.id === rec.type) || { label: rec.type };
-            const tStr = new Date(rec.timestamp).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-            const filename = `${emp.name.replace(/\s+/g, '_')}_${dateStr}_${rec.type}.jpg`;
+      const recordsByDate = {};
+      empRecords.forEach(r => {
+        if (!recordsByDate[r.date]) recordsByDate[r.date] = [];
+        recordsByDate[r.date].push(r);
+      });
 
-            const safeUrl = escapeHtml(rec.photo || '').replace(/'/g, "\\'");
-            const safeFilename = escapeHtml(filename).replace(/'/g, "\\'");
+      const sortedDates = Object.keys(recordsByDate).sort((a, b) => b.localeCompare(a));
 
-            return `
-              <div onclick="openLightbox(${rec.id}, '${safeUrl}', '${safeFilename}')" class="bg-app-bg/70 dark:bg-slate-800/70 rounded-2xl overflow-hidden shadow-sm border border-app-border/40 dark:border-slate-700/40 cursor-pointer group transition-all hover:shadow-md">
-                <div class="aspect-square bg-slate-200 dark:bg-slate-900 relative overflow-hidden">
-                  ${rec.photo
-                    ? `<img src="${escapeHtml(rec.photo)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">`
-                    : `<div class="w-full h-full flex items-center justify-center text-app-sub"><i data-lucide="image-off" class="w-6 h-6 opacity-40"></i></div>`
-                  }
-                  <div class="absolute bottom-1.5 right-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur-sm">
-                    ${escapeHtml(tStr)}
-                  </div>
-                </div>
-                <div class="p-2 text-center">
-                  <p class="text-[11px] font-bold text-app-title dark:text-darkapp-title truncate">${escapeHtml(typeObj.label)}</p>
-                </div>
-              </div>
-            `;
-          }).join('');
+      const typeLabels = {
+        entry: 'Ingreso',
+        lunch_out: 'Salida a comer',
+        lunch_in: 'Regreso de comer',
+        exit: 'Fin de turno'
+      };
+
+      contentDiv.innerHTML = sortedDates.map(dateStr => {
+        const dayRecs = recordsByDate[dateStr];
+        const dateObj = new Date(dateStr + 'T12:00:00');
+        const dateTitle = dateObj.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        const cardsHTML = dayRecs.map(r => {
+          const timeStr = new Date(r.timestamp).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+          const label = typeLabels[r.type] || r.type;
+          const safeFilename = `${emp.name.replace(/\s+/g, '_')}_${dateStr}_${r.type}.jpg`;
+          const safeUrl = escapeHtml(r.photo).replace(/'/g, "\\'");
+          const safeFile = escapeHtml(safeFilename).replace(/'/g, "\\'");
 
           return `
-            <div>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider text-app-sub dark:text-darkapp-sub mb-2.5 capitalize">${escapeHtml(dayLabel)}</h4>
-              <div class="grid grid-cols-2 gap-3">${cardsHTML}</div>
+            <div class="bg-white/60 dark:bg-slate-800/60 rounded-2xl overflow-hidden shadow-sm flex flex-col border border-white/20 dark:border-slate-700/30">
+              <div class="aspect-square bg-slate-200 dark:bg-slate-700 relative overflow-hidden cursor-pointer group" onclick="openLightbox(${r.id}, '${safeUrl}', '${safeFile}')">
+                <img src="${escapeHtml(r.photo)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
+              </div>
+              <div class="p-2.5 flex flex-col gap-0.5">
+                <span class="text-[11px] font-bold text-app-title dark:text-darkapp-title truncate">${escapeHtml(label)}</span>
+                <span class="text-[11px] font-semibold text-app-brand dark:text-teal-400">${escapeHtml(timeStr)}</span>
+                ${r.ocrName ? `<span class="text-[10px] text-app-sub dark:text-darkapp-sub truncate mt-0.5" title="${escapeHtml(r.ocrName)}">OCR: ${escapeHtml(r.ocrName)}</span>` : ''}
+              </div>
             </div>
           `;
         }).join('');
-      }
+
+        return `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub mb-2.5 capitalize">${escapeHtml(dateTitle)}</h4>
+            <div class="grid grid-cols-2 gap-3">
+              ${cardsHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
 
       document.getElementById('modalPhotos').classList.remove('hidden');
       lucide.createIcons();
@@ -4943,7 +5188,7 @@
     }
 
     function openLightbox(recordId, url, filename) {
-      if (!url) return;
+      hideRecordPopup();
       currentLightboxData = { recordId, url, filename };
       document.getElementById('lightboxImage').src = url;
       document.getElementById('modalLightbox').classList.remove('hidden');
@@ -4953,11 +5198,12 @@
     function closeLightbox() {
       document.getElementById('modalLightbox').classList.add('hidden');
       document.getElementById('lightboxImage').src = '';
+      currentLightboxData = { recordId: null, url: '', filename: 'registro.jpg' };
     }
 
     function openDeleteRecordConfirmModal(event) {
       if (event) event.stopPropagation();
-      if (!currentLightboxData || !currentLightboxData.recordId) return;
+      if (!currentLightboxData.recordId) return;
       document.getElementById('modalDeleteRecordConfirm').classList.remove('hidden');
       lucide.createIcons();
     }
@@ -4967,15 +5213,11 @@
     }
 
     async function confirmDeleteRecordFromCloud() {
-      const recId = currentLightboxData ? currentLightboxData.recordId : null;
-      if (!recId) {
-        closeDeleteRecordConfirmModal();
-        return;
-      }
+      const { recordId, url } = currentLightboxData;
+      if (!recordId) return;
 
       if (!navigator.onLine) {
-        showToast('Necesitas conexión a internet para eliminar registros de la Nube.', { type: 'warning' });
-        closeDeleteRecordConfirmModal();
+        showToast('Se requiere conexión a internet para eliminar registros de la Nube.', { type: 'warning' });
         return;
       }
 
@@ -4987,39 +5229,49 @@
       btnCancel.disabled = true;
 
       try {
-        const { error } = await supabaseClient
+        const { error: dbError } = await supabaseClient
           .from('registros')
           .delete()
-          .eq('id', recId);
+          .eq('id', recordId);
 
-        if (error) {
-          throw new Error(error.message || 'No se pudo eliminar el registro.');
+        if (dbError) {
+          throw new Error(dbError.message || 'No se pudo eliminar el registro de la base de datos.');
         }
 
-        allRecords = allRecords.filter(r => String(r.id) !== String(recId));
+        const storagePath = extractStoragePathFromPublicUrl(url);
+        if (storagePath) {
+          const { error: storageError } = await supabaseClient.storage
+            .from('fotos-checador')
+            .remove([storagePath]);
+
+          if (storageError) {
+            console.warn('[Storage] No se pudo borrar archivo del bucket:', storageError.message);
+          }
+        }
+
+        allRecords = allRecords.filter(r => String(r.id) !== String(recordId));
         await setAdminCache('registros', allRecords);
 
         closeDeleteRecordConfirmModal();
         closeLightbox();
+        renderAdminView();
 
         const modalPhotos = document.getElementById('modalPhotos');
         if (modalPhotos && !modalPhotos.classList.contains('hidden')) {
-          const currentEmp = employees.find(e =>
-            document.getElementById('modalPhotosTitle').textContent.includes(`#${e.number}`)
-          );
-          if (currentEmp) {
-            openEmployeePhotos(currentEmp.id);
-          } else {
-            closeGalleryModal();
+          const titleText = document.getElementById('modalPhotosTitle')?.textContent || '';
+          const match = titleText.match(/^(.*?)\s*\(#/);
+          const empName = match ? match[1].trim() : '';
+          const deletedRec = allRecords.find(r => String(r.id) === String(recordId));
+          const empIdToRefresh = deletedRec ? deletedRec.employeeId : employees.find(e => e.name === empName)?.id;
+          if (empIdToRefresh) {
+            openGalleryModal(empIdToRefresh, empName || 'Miniser');
           }
         }
 
-        renderAdminView();
-        lucide.createIcons();
         showToast('Registro eliminado de la Nube.', { type: 'success', duration: 2600 });
       } catch (err) {
         console.error('Error eliminando registro:', err);
-        showToast('Error al eliminar el registro: ' + err.message, { type: 'error' });
+        showToast('Error al eliminar registro: ' + err.message, { type: 'error' });
       } finally {
         btnConfirm.textContent = originalText;
         btnConfirm.disabled = false;
@@ -5049,10 +5301,11 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
       } catch (err) {
-        console.warn('Descarga directa bloqueada por CORS, abriendo en pestaña nueva:', err);
-        window.open(url, '_blank', 'noopener,noreferrer');
+        console.warn('Descarga directa falló, abriendo en pestaña nueva:', err);
+        window.open(url, '_blank');
       } finally {
         btn.disabled = false;
         btn.innerHTML = originalHTML;
