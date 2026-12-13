@@ -370,19 +370,30 @@
       <div class="flex flex-col items-center gap-4 max-w-md w-full">
           <div class="relative w-full rounded-2xl overflow-hidden bg-black aspect-square shadow-2xl border border-white/10">
               <video id="videoCamara" autoplay playsinline class="w-full h-full object-cover"></video>
+              <img id="previewCapturaCamara" src="" alt="Vista previa de captura" class="w-full h-full object-cover hidden">
               <canvas id="canvasCamara" class="hidden"></canvas>
               <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-sm text-[11px] font-semibold text-white flex items-center gap-1.5">
                   <span id="badgeCamaraModo">Cámara Principal</span>
               </div>
-              <button type="button" onclick="alternarCamara()" class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-sm text-[11px] font-semibold text-teal-300 border border-white/15 flex items-center gap-1.5 cursor-pointer transition-colors" title="Cambiar entre cámara principal y frontal">
+              <button type="button" id="btnAlternarCamara" onclick="alternarCamara()" class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-sm text-[11px] font-semibold text-teal-300 border border-white/15 flex items-center gap-1.5 cursor-pointer transition-colors" title="Cambiar entre cámara principal y frontal">
                   <i data-lucide="switch-camera" class="w-3.5 h-3.5"></i>
                   <span id="btnTextoCambiarCamara">Usar Selfie</span>
               </button>
           </div>
-          <div class="flex items-center gap-3 w-full">
+          <!-- Controles en vivo -->
+          <div id="controlesCamaraVivo" class="flex items-center gap-3 w-full">
               <button type="button" onclick="cerrarCamaraModal()" class="flex-1 py-3 bg-transparent text-white hover:bg-white/10 font-semibold rounded-xl text-xs cursor-pointer transition-colors">Cancelar</button>
               <button type="button" onclick="capturarFotoCamara()" class="flex-1 py-3 bg-transparent text-teal-400 border border-teal-500/50 hover:bg-teal-500/10 font-semibold rounded-xl text-xs cursor-pointer transition-colors flex items-center justify-center gap-2">
                   <i data-lucide="camera" class="w-4 h-4"></i> Capturar Foto
+              </button>
+          </div>
+          <!-- Controles de vista previa -->
+          <div id="controlesCamaraPreview" class="hidden items-center gap-3 w-full">
+              <button type="button" onclick="repetirTomaCamara()" class="flex-1 py-3 bg-transparent text-amber-300 border border-amber-400/40 hover:bg-amber-500/10 font-semibold rounded-xl text-xs cursor-pointer transition-colors flex items-center justify-center gap-2">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Repetir toma
+              </button>
+              <button type="button" onclick="aceptarFotoCamara()" class="flex-1 py-3 bg-teal-500/20 text-teal-300 border border-teal-400/60 hover:bg-teal-500/30 font-semibold rounded-xl text-xs cursor-pointer transition-colors flex items-center justify-center gap-2">
+                  <i data-lucide="check" class="w-4 h-4"></i> Aceptar foto
               </button>
           </div>
       </div>
@@ -820,6 +831,7 @@
 
     let videoStream = null;
     let facingModeActual = 'environment'; // 'environment' = cámara principal, 'user' = selfie
+    let fotoCapturadaTemporal = null;
 
     function actualizarEtiquetasCamara() {
         const badgeModo = document.getElementById('badgeCamaraModo');
@@ -827,11 +839,43 @@
         const videoEl = document.getElementById('videoCamara');
         const esSelfie = facingModeActual === 'user';
 
-        if (badgeModo) badgeModo.textContent = esSelfie ? 'Cámara Frontal (Selfie)' : 'Cámara Principal';
+        if (badgeModo) {
+            badgeModo.textContent = fotoCapturadaTemporal
+                ? 'Vista previa'
+                : (esSelfie ? 'Cámara Frontal (Selfie)' : 'Cámara Principal');
+        }
         if (btnTexto) btnTexto.textContent = esSelfie ? 'Usar Principal' : 'Usar Selfie';
         if (videoEl) {
             videoEl.style.transform = esSelfie ? 'scaleX(-1)' : 'scaleX(1)';
         }
+    }
+
+    function alternarEstadoPreviewCamara(enPreview) {
+        const videoEl = document.getElementById('videoCamara');
+        const previewEl = document.getElementById('previewCapturaCamara');
+        const btnAlternar = document.getElementById('btnAlternarCamara');
+        const controlesVivo = document.getElementById('controlesCamaraVivo');
+        const controlesPreview = document.getElementById('controlesCamaraPreview');
+
+        if (enPreview) {
+            videoEl.classList.add('hidden');
+            previewEl.classList.remove('hidden');
+            btnAlternar.classList.add('hidden');
+            controlesVivo.classList.add('hidden');
+            controlesVivo.classList.remove('flex');
+            controlesPreview.classList.remove('hidden');
+            controlesPreview.classList.add('flex');
+        } else {
+            previewEl.classList.add('hidden');
+            previewEl.src = '';
+            videoEl.classList.remove('hidden');
+            btnAlternar.classList.remove('hidden');
+            controlesPreview.classList.add('hidden');
+            controlesPreview.classList.remove('flex');
+            controlesVivo.classList.remove('hidden');
+            controlesVivo.classList.add('flex');
+        }
+        actualizarEtiquetasCamara();
     }
 
     async function iniciarStreamCamara(modo = facingModeActual) {
@@ -861,7 +905,8 @@
 
     async function abrirCamaraModal() {
         facingModeActual = 'environment';
-        actualizarEtiquetasCamara();
+        fotoCapturadaTemporal = null;
+        alternarEstadoPreviewCamara(false);
         document.getElementById('modalCamara').classList.remove('hidden');
         lucide.createIcons({ root: document.getElementById('modalCamara') });
         try {
@@ -887,6 +932,8 @@
             videoStream.getTracks().forEach(track => track.stop());
             videoStream = null;
         }
+        fotoCapturadaTemporal = null;
+        alternarEstadoPreviewCamara(false);
         document.getElementById('modalCamara').classList.add('hidden');
     }
 
@@ -896,18 +943,39 @@
         canvas.width = video.videoWidth || 400;
         canvas.height = video.videoHeight || 400;
         const ctx = canvas.getContext('2d');
+        ctx.save();
         if (facingModeActual === 'user') {
             ctx.translate(canvas.width, 0);
             ctx.scale(-1, 1);
         }
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
         canvas.toBlob(async (blob) => {
             if (!blob) return;
-            const rawFile = new File([blob], "captura_camara.jpg", { type: "image/jpeg" });
-            archivoFotoSeleccionado = await comprimirImagenFile(rawFile);
-            mostrarPreviewFoto(canvas.toDataURL('image/jpeg', 0.75));
-            cerrarCamaraModal();
-        }, 'image/jpeg', 0.75);
+            try {
+                const rawFile = new File([blob], "captura_camara.jpg", { type: "image/jpeg" });
+                const fileComprimido = await comprimirImagenFile(rawFile);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                fotoCapturadaTemporal = { file: fileComprimido, dataUrl };
+                document.getElementById('previewCapturaCamara').src = dataUrl;
+                alternarEstadoPreviewCamara(true);
+            } catch (err) {
+                mostrarAlerta("No se pudo procesar la foto capturada.", true);
+            }
+        }, 'image/jpeg', 0.85);
+    }
+
+    function repetirTomaCamara() {
+        fotoCapturadaTemporal = null;
+        alternarEstadoPreviewCamara(false);
+    }
+
+    function aceptarFotoCamara() {
+        if (!fotoCapturadaTemporal) return;
+        archivoFotoSeleccionado = fotoCapturadaTemporal.file;
+        mostrarPreviewFoto(fotoCapturadaTemporal.dataUrl);
+        cerrarCamaraModal();
     }
 
     function calcularAniosAntiguedad(fechaIngreso) {
