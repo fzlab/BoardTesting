@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Nexus-T0151-v1.9.50.34;
+const CACHE_NAME = 'Nexus-T0151-v1.9.50.35;
 const STATIC_ASSETS = [
     './',
     './index.html',
