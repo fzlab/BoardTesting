@@ -371,6 +371,13 @@
           <div class="relative w-full rounded-2xl overflow-hidden bg-black aspect-square shadow-2xl border border-white/10">
               <video id="videoCamara" autoplay playsinline class="w-full h-full object-cover"></video>
               <canvas id="canvasCamara" class="hidden"></canvas>
+              <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-sm text-[11px] font-semibold text-white flex items-center gap-1.5">
+                  <span id="badgeCamaraModo">Cámara Principal</span>
+              </div>
+              <button type="button" onclick="alternarCamara()" class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-sm text-[11px] font-semibold text-teal-300 border border-white/15 flex items-center gap-1.5 cursor-pointer transition-colors" title="Cambiar entre cámara principal y frontal">
+                  <i data-lucide="switch-camera" class="w-3.5 h-3.5"></i>
+                  <span id="btnTextoCambiarCamara">Usar Selfie</span>
+              </button>
           </div>
           <div class="flex items-center gap-3 w-full">
               <button type="button" onclick="cerrarCamaraModal()" class="flex-1 py-3 bg-transparent text-white hover:bg-white/10 font-semibold rounded-xl text-xs cursor-pointer transition-colors">Cancelar</button>
@@ -812,16 +819,69 @@
     }
 
     let videoStream = null;
-    async function abrirCamaraModal() {
-        document.getElementById('modalCamara').classList.remove('hidden');
+    let facingModeActual = 'environment'; // 'environment' = cámara principal, 'user' = selfie
+
+    function actualizarEtiquetasCamara() {
+        const badgeModo = document.getElementById('badgeCamaraModo');
+        const btnTexto = document.getElementById('btnTextoCambiarCamara');
+        const videoEl = document.getElementById('videoCamara');
+        const esSelfie = facingModeActual === 'user';
+
+        if (badgeModo) badgeModo.textContent = esSelfie ? 'Cámara Frontal (Selfie)' : 'Cámara Principal';
+        if (btnTexto) btnTexto.textContent = esSelfie ? 'Usar Principal' : 'Usar Selfie';
+        if (videoEl) {
+            videoEl.style.transform = esSelfie ? 'scaleX(-1)' : 'scaleX(1)';
+        }
+    }
+
+    async function iniciarStreamCamara(modo = facingModeActual) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('getUserMedia no disponible');
+        }
+        if (videoStream) {
+            videoStream.getTracks().forEach(track => track.stop());
+            videoStream = null;
+        }
+
+        const constraintsExactos = {
+            video: { facingMode: { ideal: modo } },
+            audio: false
+        };
+
         try {
-            videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-            document.getElementById('videoCamara').srcObject = videoStream;
+            videoStream = await navigator.mediaDevices.getUserMedia(constraintsExactos);
+        } catch (err) {
+            videoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        const videoEl = document.getElementById('videoCamara');
+        videoEl.srcObject = videoStream;
+        actualizarEtiquetasCamara();
+    }
+
+    async function abrirCamaraModal() {
+        facingModeActual = 'environment';
+        actualizarEtiquetasCamara();
+        document.getElementById('modalCamara').classList.remove('hidden');
+        lucide.createIcons({ root: document.getElementById('modalCamara') });
+        try {
+            await iniciarStreamCamara(facingModeActual);
         } catch (err) {
             mostrarAlerta("No se pudo acceder a la cámara.", true);
             cerrarCamaraModal();
         }
     }
+
+    async function alternarCamara() {
+        facingModeActual = facingModeActual === 'environment' ? 'user' : 'environment';
+        actualizarEtiquetasCamara();
+        try {
+            await iniciarStreamCamara(facingModeActual);
+        } catch (err) {
+            mostrarAlerta("No se pudo cambiar de cámara en este dispositivo.", true);
+        }
+    }
+
     function cerrarCamaraModal() {
         if (videoStream) {
             videoStream.getTracks().forEach(track => track.stop());
@@ -829,12 +889,18 @@
         }
         document.getElementById('modalCamara').classList.add('hidden');
     }
+
     function capturarFotoCamara() {
         const video = document.getElementById('videoCamara');
         const canvas = document.getElementById('canvasCamara');
         canvas.width = video.videoWidth || 400;
         canvas.height = video.videoHeight || 400;
-        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const ctx = canvas.getContext('2d');
+        if (facingModeActual === 'user') {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(async (blob) => {
             if (!blob) return;
             const rawFile = new File([blob], "captura_camara.jpg", { type: "image/jpeg" });
