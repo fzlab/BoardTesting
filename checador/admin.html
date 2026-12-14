@@ -479,7 +479,7 @@
                 <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Entrada</label>
                 <input type="hidden" id="bulkStartTime" value="09:00">
                 <button type="button" id="btnBulkStartTime" onclick="openCompactTimePicker('bulkStartTime', 'Hora de entrada')" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
-                  <span id="labelBulkStartTime" class="truncate">09:00</span>
+                  <span id="labelBulkStartTime" class="truncate">09:00 AM</span>
                   <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
                 </button>
               </div>
@@ -487,7 +487,7 @@
                 <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Salida</label>
                 <input type="hidden" id="bulkEndTime" value="18:00">
                 <button type="button" id="btnBulkEndTime" onclick="openCompactTimePicker('bulkEndTime', 'Hora de salida')" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
-                  <span id="labelBulkEndTime" class="truncate">18:00</span>
+                  <span id="labelBulkEndTime" class="truncate">06:00 PM</span>
                   <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
                 </button>
               </div>
@@ -545,7 +545,7 @@
               <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de ingreso</label>
               <input type="hidden" id="shiftTemplateStart" value="09:00">
               <button type="button" id="btnShiftTemplateStart" onclick="openCompactTimePicker('shiftTemplateStart', 'Hora de ingreso')" class="w-full bg-white/90 dark:bg-slate-900/90 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
-                <span id="labelShiftTemplateStart" class="truncate">09:00</span>
+                <span id="labelShiftTemplateStart" class="truncate">09:00 AM</span>
                 <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
               </button>
             </div>
@@ -553,7 +553,7 @@
               <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de salida</label>
               <input type="hidden" id="shiftTemplateEnd" value="18:00">
               <button type="button" id="btnShiftTemplateEnd" onclick="openCompactTimePicker('shiftTemplateEnd', 'Hora de salida')" class="w-full bg-white/90 dark:bg-slate-900/90 border border-app-border dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
-                <span id="labelShiftTemplateEnd" class="truncate">18:00</span>
+                <span id="labelShiftTemplateEnd" class="truncate">06:00 PM</span>
                 <i data-lucide="clock-3" class="w-3.5 h-3.5 text-app-brand dark:text-teal-400 shrink-0"></i>
               </button>
             </div>
@@ -751,7 +751,6 @@
           <span class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub block">Hora elegida</span>
           <div class="flex items-baseline gap-1.5 mt-0.5">
             <span id="compactTimePreview12" class="text-lg font-extrabold text-app-brand dark:text-teal-400 tracking-tight">09:00 AM</span>
-            <span id="compactTimePreview24" class="text-[11px] font-semibold text-app-sub dark:text-darkapp-sub">09:00</span>
           </div>
         </div>
         <button type="button" onclick="setCompactTimeNow()" class="px-2.5 py-1.5 rounded-xl bg-app-brand/10 dark:bg-teal-500/15 hover:bg-app-brand/20 text-app-brand dark:text-teal-400 text-[11px] font-bold transition-colors cursor-pointer shrink-0">
@@ -843,7 +842,7 @@
             <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de entrada</label>
             <input type="hidden" id="editStartTime" value="09:00">
             <button type="button" id="btnEditStartTime" onclick="openCompactTimePicker('editStartTime', 'Hora de entrada')" class="w-full bg-app-bg dark:bg-slate-800 border border-app-border/60 dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2.5 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
-              <span id="labelEditStartTime" class="truncate">09:00</span>
+              <span id="labelEditStartTime" class="truncate">09:00 AM</span>
               <i data-lucide="clock-3" class="w-4 h-4 text-app-brand dark:text-teal-400 shrink-0"></i>
             </button>
           </div>
@@ -851,7 +850,7 @@
             <label class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Hora de salida</label>
             <input type="hidden" id="editEndTime" value="18:00">
             <button type="button" id="btnEditEndTime" onclick="openCompactTimePicker('editEndTime', 'Hora de salida')" class="w-full bg-app-bg dark:bg-slate-800 border border-app-border/60 dark:border-slate-700 hover:border-app-brand dark:hover:border-teal-500 rounded-xl px-3 py-2.5 text-xs font-bold text-app-title dark:text-darkapp-title flex items-center justify-between gap-1.5 transition-colors cursor-pointer">
-              <span id="labelEditEndTime" class="truncate">18:00</span>
+              <span id="labelEditEndTime" class="truncate">06:00 PM</span>
               <i data-lucide="clock-3" class="w-4 h-4 text-app-brand dark:text-teal-400 shrink-0"></i>
             </button>
           </div>
@@ -1025,6 +1024,14 @@
       return { hour12, period };
     }
 
+    // Solo para mostrar: convierte "HH:MM" (24h) a "hh:MM AM/PM"
+    function formatTime12Display(time24) {
+      const [h, m] = String(time24).split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return String(time24);
+      const { hour12 } = to12HourFrom24(h);
+      return `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+    }
+
     function setTimeFieldValue(inputId, valueHHMM) {
       const input = document.getElementById(inputId);
       const labelId = TIME_INPUT_LABEL_MAP[inputId];
@@ -1035,7 +1042,7 @@
 
       if (labelEl) {
         if (cleanVal) {
-          labelEl.textContent = cleanVal;
+          labelEl.textContent = formatTime12Display(cleanVal);
           labelEl.classList.remove('text-app-sub', 'dark:text-darkapp-sub');
           labelEl.classList.add('text-app-title', 'dark:text-darkapp-title');
         } else {
@@ -1176,14 +1183,10 @@
     }
 
     function updateCompactTimePickerPreview() {
-      const h24 = to24HourFrom12(compactPickerHour12, compactPickerPeriod);
-      const hhmm24 = `${String(h24).padStart(2, '0')}:${String(compactPickerMinute).padStart(2, '0')}`;
       const hhmm12 = `${String(compactPickerHour12).padStart(2, '0')}:${String(compactPickerMinute).padStart(2, '0')} ${compactPickerPeriod}`;
 
       const preview12 = document.getElementById('compactTimePreview12');
-      const preview24 = document.getElementById('compactTimePreview24');
       if (preview12) preview12.textContent = hhmm12;
-      if (preview24) preview24.textContent = hhmm24;
     }
 
     function highlightCompactWheelSelection(containerId, isMatchFn) {
@@ -2122,9 +2125,9 @@
                   dayName,
                   dateLabel: formattedDateShort,
                   diffMinutes,
-                  programmedTime: normalizeDbTimeToHHMM(sched.startTime),
-                  recordedTime: actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }),
-                  recordedExact: actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+                  programmedTime: formatTime12Display(normalizeDbTimeToHHMM(sched.startTime)),
+                  recordedTime: actualDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
+                  recordedExact: actualDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
                 });
               }
             }
@@ -2143,8 +2146,8 @@
                 dayName,
                 dateLabel: formattedDateShort,
                 excessMinutes,
-                outTime: outDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }),
-                inTime: inDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false })
+                outTime: outDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
+                inTime: inDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
               });
             }
           }
@@ -2168,8 +2171,8 @@
                   dayName,
                   dateLabel: formattedDateShort,
                   earlyMinutes,
-                  programmedTime: normalizeDbTimeToHHMM(sched.endTime),
-                  recordedTime: actualDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false })
+                  programmedTime: formatTime12Display(normalizeDbTimeToHHMM(sched.endTime)),
+                  recordedTime: actualDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
                 });
               }
             }
@@ -4521,11 +4524,11 @@
               if (!rec) return '';
 
               const recDate = new Date(rec.timestamp);
-              const timeStr = recDate.toLocaleTimeString('es-MX', {
-                hour: '2-digit', minute: '2-digit', hour12: false
+              const timeStr = recDate.toLocaleTimeString('en-US', {
+                hour: '2-digit', minute: '2-digit', hour12: true
               });
-              const exactTimeStr = recDate.toLocaleTimeString('es-MX', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+              const exactTimeStr = recDate.toLocaleTimeString('en-US', {
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
               });
 
               let statusClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
@@ -5295,7 +5298,7 @@
 
           const cardsHTML = dayRecs.map(r => {
             const tObj = CHECK_TYPES.find(t => t.id === r.type) || { label: r.type };
-            const timeStr = new Date(r.timestamp).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+            const timeStr = new Date(r.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
             const safeFilename = `${emp.name.replace(/\s+/g, '_')}_${dateStr}_${r.type}.jpg`;
             const safePhoto = escapeHtml(r.photo).replace(/'/g, "\\'");
             const safeFile = escapeHtml(safeFilename).replace(/'/g, "\\'");
