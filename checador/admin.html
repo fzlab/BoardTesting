@@ -420,7 +420,7 @@
       </div>
       <p id="bulkShiftWeekSubtitle" class="text-xs text-app-sub dark:text-darkapp-sub mb-3 shrink-0">Aplica un turno o estado a múltiples días y empleados de la semana.</p>
 
-      <div class="overflow-y-auto pr-1 space-y-4 flex-1">
+      <div id="bulkShiftScrollArea" class="overflow-y-auto pr-1 space-y-4 flex-1">
         <!-- 1. Selección de Minisers -->
         <div class="bg-app-bg/70 dark:bg-slate-800/60 rounded-2xl p-3 border border-app-border/50 dark:border-slate-700/50">
           <div class="flex items-center justify-between mb-2">
@@ -467,7 +467,12 @@
           <div id="bulkWorkHoursContainer" class="space-y-2.5 pt-1">
             <div>
               <label for="bulkShiftTemplateSelect" class="text-[11px] font-bold text-app-sub dark:text-darkapp-sub uppercase tracking-wider block mb-1">Plantilla de turno</label>
-              <select id="bulkShiftTemplateSelect" onchange="handleBulkTemplateSelectChange()" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors"></select>
+              <input type="hidden" id="bulkShiftTemplateSelect" value="__CUSTOM__">
+              <button type="button" id="btnBulkShiftTemplateDropdown" onclick="toggleBulkShiftTemplateDropdown(event)" class="w-full bg-white/95 dark:bg-slate-900/95 border border-app-border dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-left text-app-title dark:text-darkapp-title focus:outline-none focus:border-app-brand transition-colors flex items-center justify-between gap-2 cursor-pointer">
+                <span id="bulkShiftTemplateSelectedLabel" class="truncate">Turno personalizado</span>
+                <i data-lucide="chevron-down" id="bulkShiftTemplateChevron" class="w-4 h-4 text-app-sub dark:text-darkapp-sub shrink-0 transition-transform duration-150"></i>
+              </button>
+              <div id="bulkShiftTemplateMenu" class="hidden mt-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 max-h-52 overflow-y-auto fade-in"></div>
             </div>
             <div id="bulkCustomHoursGrid" class="grid grid-cols-2 gap-2.5">
               <div>
@@ -1160,6 +1165,12 @@
         const h24 = to24HourFrom12(compactPickerHour12, compactPickerPeriod);
         const formatted = `${String(h24).padStart(2, '0')}:${String(compactPickerMinute).padStart(2, '0')}`;
         setTimeFieldValue(compactPickerTargetInputId, formatted);
+        if (compactPickerTargetInputId === 'editStartTime' || compactPickerTargetInputId === 'bulkStartTime') {
+          const [startHour, startMinute] = formatted.split(':').map(Number);
+          const endTotal = (startHour * 60 + startMinute + 9 * 60) % (24 * 60);
+          const endValue = `${String(Math.floor(endTotal / 60)).padStart(2, '0')}:${String(endTotal % 60).padStart(2, '0')}`;
+          setTimeFieldValue(compactPickerTargetInputId === 'editStartTime' ? 'editEndTime' : 'bulkEndTime', endValue);
+        }
       }
       closeCompactTimePicker();
     }
@@ -2835,39 +2846,92 @@
       }
     }
 
-    function populateBulkTemplateSelect() {
-      const select = document.getElementById('bulkShiftTemplateSelect');
-      if (!select) return;
-      const sorted = getSortedShiftTemplates();
-      const opts = sorted.map(t => {
-        const s12 = formatTime24To12Short(t.startTime);
-        const e12 = formatTime24To12Short(t.endTime);
-        return `<option value="${escapeHtml(String(t.id))}">${escapeHtml(s12)} - ${escapeHtml(e12)} (${escapeHtml(t.title)})</option>`;
-      }).join('');
-      select.innerHTML = `${opts}<option value="__CUSTOM__">Turno personalizado</option>`;
-      if (sorted.length > 0) {
-        select.value = String(sorted[0].id);
+    function toggleBulkShiftTemplateDropdown(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('bulkShiftTemplateMenu');
+      const chevron = document.getElementById('bulkShiftTemplateChevron');
+      if (!menu) return;
+      if (menu.classList.contains('hidden')) {
+        renderBulkShiftTemplateMenu();
+        menu.classList.remove('hidden');
+        if (chevron) chevron.style.transform = 'rotate(180deg)';
+        scrollBulkTemplateMenuIntoView();
       } else {
-        select.value = '__CUSTOM__';
+        closeBulkShiftTemplateDropdown();
       }
-      handleBulkTemplateSelectChange();
+    }
+
+    // Desplaza el contenido del modal para que la lista de plantillas se vea completa
+    function scrollBulkTemplateMenuIntoView() {
+      const menu = document.getElementById('bulkShiftTemplateMenu');
+      const trigger = document.getElementById('btnBulkShiftTemplateDropdown');
+      const scroller = document.getElementById('bulkShiftScrollArea');
+      if (!menu || !trigger || !scroller) return;
+
+      requestAnimationFrame(() => {
+        const area = scroller.getBoundingClientRect();
+        const hiddenPx = menu.getBoundingClientRect().bottom - area.bottom + 8;
+        if (hiddenPx <= 0) return;
+        // Sin empujar el botón de la lista fuera de la vista en pantallas pequeñas
+        const maxShift = trigger.getBoundingClientRect().top - area.top - 8;
+        scroller.scrollBy({ top: Math.min(hiddenPx, maxShift), behavior: 'smooth' });
+      });
+    }
+
+    function closeBulkShiftTemplateDropdown() {
+      const menu = document.getElementById('bulkShiftTemplateMenu');
+      const chevron = document.getElementById('bulkShiftTemplateChevron');
+      if (menu) menu.classList.add('hidden');
+      if (chevron) chevron.style.transform = 'rotate(0deg)';
+    }
+
+    function renderBulkShiftTemplateMenu() {
+      const menu = document.getElementById('bulkShiftTemplateMenu');
+      const currentVal = document.getElementById('bulkShiftTemplateSelect')?.value || '__CUSTOM__';
+      if (!menu) return;
+      const customHTML = `
+        <button type="button" onclick="selectBulkShiftTemplateOption('__CUSTOM__', 'Turno personalizado', null, null)" class="w-full px-4 py-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${currentVal === '__CUSTOM__' ? 'bg-app-brand/10 dark:bg-teal-500/15 font-bold text-app-brand dark:text-teal-400' : 'font-medium text-app-title dark:text-darkapp-title hover:bg-slate-100 dark:hover:bg-slate-800'}">
+          <span class="truncate">Turno personalizado</span><span class="text-[10px] text-app-sub dark:text-darkapp-sub shrink-0">Manual</span>
+        </button>`;
+      const templatesHTML = getSortedShiftTemplates().map(t => {
+        const val = String(t.id);
+        const label = `${formatTime24To12Short(t.startTime)} - ${formatTime24To12Short(t.endTime)} (${t.title})`;
+        return `<button type="button" onclick="selectBulkShiftTemplateOption('${escapeHtml(val)}', '${escapeHtml(label.replace(/'/g, "\\\\'"))}', '${escapeHtml(t.startTime)}', '${escapeHtml(t.endTime)}')" class="w-full px-4 py-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${currentVal === val ? 'bg-app-brand/10 dark:bg-teal-500/15 font-bold text-app-brand dark:text-teal-400' : 'font-medium text-app-title dark:text-darkapp-title hover:bg-slate-100 dark:hover:bg-slate-800'}"><span class="truncate">${escapeHtml(label)}</span></button>`;
+      }).join('');
+      menu.innerHTML = customHTML + templatesHTML;
+    }
+
+    function selectBulkShiftTemplateOption(val, label, startTime, endTime) {
+      document.getElementById('bulkShiftTemplateSelect').value = val;
+      document.getElementById('bulkShiftTemplateSelectedLabel').textContent = label;
+      const customGrid = document.getElementById('bulkCustomHoursGrid');
+      if (val === '__CUSTOM__') {
+        if (customGrid) customGrid.classList.remove('hidden');
+      } else {
+        if (startTime) setTimeFieldValue('bulkStartTime', startTime);
+        if (endTime) setTimeFieldValue('bulkEndTime', endTime);
+        if (customGrid) customGrid.classList.add('hidden');
+      }
+      updateBulkOvernightWarning();
+      closeBulkShiftTemplateDropdown();
+    }
+
+    function populateBulkTemplateSelect() {
+      const sorted = getSortedShiftTemplates();
+      if (sorted.length > 0) {
+        const t = sorted[0];
+        selectBulkShiftTemplateOption(String(t.id), `${formatTime24To12Short(t.startTime)} - ${formatTime24To12Short(t.endTime)} (${t.title})`, t.startTime, t.endTime);
+      } else {
+        selectBulkShiftTemplateOption('__CUSTOM__', 'Turno personalizado', null, null);
+      }
     }
 
     function handleBulkTemplateSelectChange() {
       const select = document.getElementById('bulkShiftTemplateSelect');
-      const customGrid = document.getElementById('bulkCustomHoursGrid');
       if (!select) return;
-      if (select.value === '__CUSTOM__') {
-        if (customGrid) customGrid.classList.remove('hidden');
-      } else {
-        const tpl = shiftTemplates.find(t => String(t.id) === String(select.value));
-        if (tpl) {
-          setTimeFieldValue('bulkStartTime', tpl.startTime);
-          setTimeFieldValue('bulkEndTime', tpl.endTime);
-        }
-        if (customGrid) customGrid.classList.add('hidden');
-      }
-      updateBulkOvernightWarning();
+      const tpl = shiftTemplates.find(t => String(t.id) === String(select.value));
+      if (tpl) selectBulkShiftTemplateOption(String(tpl.id), `${formatTime24To12Short(tpl.startTime)} - ${formatTime24To12Short(tpl.endTime)} (${tpl.title})`, tpl.startTime, tpl.endTime);
+      else selectBulkShiftTemplateOption('__CUSTOM__', 'Turno personalizado', null, null);
     }
 
     function updateBulkOvernightWarning() {
@@ -2955,7 +3019,6 @@
 
         await setAdminCache('empleados', employees);
         await updateOutboxBadge();
-        closeBulkShiftModal();
         renderAdminView();
 
         showToast(
