@@ -93,7 +93,7 @@
             <form id="loginForm" class="space-y-4">
                 <div>
                     <label class="block text-[11px] font-semibold text-app-sub dark:text-darkapp-sub mb-1.5">Correo electrónico</label>
-                    <input type="email" id="loginEmail" required placeholder="correo@empresa.com"
+                    <input type="email" id="loginEmail" required placeholder="GTE@tda151.com"
                         class="w-full px-3 py-2.5 bg-app-bg dark:bg-slate-900/50 rounded-xl border-none text-xs text-app-title dark:text-darkapp-title placeholder-app-sub/50 focus:outline-none focus:ring-2 focus:ring-app-brand/20 font-medium transition-all">
                 </div>
                 <div>
@@ -232,12 +232,28 @@
 
     <!-- Application Script Logic -->
     <script>
+        // --- CORREO AUTORIZADO Y VERSIÓN DE SESIÓN ---
+        const ALLOWED_EMAIL = 'GTE@tda151.com'.toLowerCase();
+        const SESSION_POLICY_VERSION = '2026-12-14-gte-tda151';
+
+        function isAllowedEmail(email) {
+            return typeof email === 'string' && email.trim().toLowerCase() === ALLOWED_EMAIL;
+        }
+
         // --- REGISTRO DEL SERVICE WORKER PARA MODO OFFLINE ---
         function initServiceWorker() {
             if ('serviceWorker' in navigator) {
+                let refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (refreshing) return;
+                    refreshing = true;
+                    window.location.reload();
+                });
+
                 navigator.serviceWorker.register('./sw.js')
                     .then((registration) => {
                         console.log('[PWA] Service Worker registrado correctamente, scope:', registration.scope);
+                        registration.update().catch(() => {});
                     })
                     .catch((error) => {
                         console.error('[PWA] Error al registrar el Service Worker:', error);
@@ -259,8 +275,8 @@
         };
         let currentUserRole = null;
         let isReorderMode = false;
+        let isEnforcingLogout = false;
 
-        // FIX #5: eliminado el campo `category` (nunca se usaba)
         const PREDEFINED_CATALOG = [
              { id: 'ventas_diarias',       title: 'Ventas Diarias',           url: 'ventas/',     icon: 'banknote',            desc: 'Seguimiento a las metas diarias y semanales.' },            
              { id: 'turnos',       title: 'Turnos',           url: 'checador/admin.html',     icon: 'clock-check',            desc: 'Administra los turnos del equipo.' },
@@ -271,7 +287,7 @@
             { id: 'gestor_tickets',       title: 'Gestor de Tickets',        url: 'tickets/',    icon: 'ticket',              desc: 'Seguimiento a los Tickets generados por Mesa de Control' },
             { id: 'notas',                title: 'Notas y Pendientes',       url: 'notas/',      icon: 'notebook-pen',        desc: 'Anotaciones operativas y pendientes del turno' },
             { id: 'checks',               title: 'Checks Remotos',           url: 'checks/',     icon: 'copy-check',          desc: 'Registro de los Checks realizados a esta sucursal.' },
-                        { id: 'checador',               title: 'Checador',           url: 'checador/checador.html',     icon: 'fingerprint-pattern',          desc: 'Registra tus checadas diarias.' }
+            { id: 'checador',               title: 'Checador',           url: 'checador/checador.html',     icon: 'fingerprint-pattern',          desc: 'Registra tus checadas diarias.' }
         ];
 
         let projects = JSON.parse(localStorage.getItem('fzboard_projects'));
@@ -280,7 +296,6 @@
             localStorage.setItem('fzboard_projects', JSON.stringify(projects));
         }
 
-        // FIX #13: se cachea el input una sola vez (script al final del body)
         const searchInputEl = document.getElementById('searchInput');
         const btnThemeToggle = document.getElementById('themeToggle');
         const htmlElement = document.documentElement;
@@ -291,20 +306,50 @@
             initTheme();
             initCatalogModal();
             initLoginForm();
+            bindSessionRevalidationEvents();
 
-            currentUserRole = localStorage.getItem('fzboard_user_role') || 'gerencial';
-
-            // Iconos estáticos del header/modales
             lucide.createIcons();
 
-            // FIX #15: render controlado desde el flujo de auth (evita doble render)
             if (supabaseClient) {
                 initAuth();
             } else {
                 document.getElementById('loginModal').classList.add('hidden');
+                currentUserRole = localStorage.getItem('fzboard_user_role') || 'gerencial';
                 renderProjects();
             }
         });
+
+        function bindSessionRevalidationEvents() {
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && supabaseClient) {
+                    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                        navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
+                    }
+                    validateActiveSession({ requireOnlineCheck: navigator.onLine });
+                }
+            });
+
+            window.addEventListener('pageshow', () => {
+                if (supabaseClient) {
+                    validateActiveSession({ requireOnlineCheck: navigator.onLine });
+                }
+            });
+
+            window.addEventListener('online', () => {
+                if (supabaseClient) {
+                    validateActiveSession({ requireOnlineCheck: true });
+                }
+            });
+
+            if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
+                supabaseClient.auth.onAuthStateChange((event, session) => {
+                    if (isEnforcingLogout) return;
+                    if (!session || !isAllowedEmail(session.user?.email)) {
+                        forceSignOut('Tu sesión anterior ha cerrado. Inicia sesión con GTE@tda151.com.');
+                    }
+                });
+            }
+        }
 
         // --- CONTROL DEL MENÚ FLOTANTE DE OPCIONES CON TELÓN DESENFOCADO Y ANIMACIÓN ---
         function toggleOptionsMenu(event) {
@@ -346,20 +391,31 @@
                 e.preventDefault();
                 const email = document.getElementById('loginEmail').value.trim();
                 const password = document.getElementById('loginPassword').value;
+
+                if (!isAllowedEmail(email)) {
+                    mostrarErrorModal("Este correo no está autorizado para ingresar. Usa GTE@tda151.com.");
+                    return;
+                }
+
                 if (!supabaseClient) {
                     mostrarErrorModal("Cliente de Supabase no inicializado.");
                     return;
                 }
+
                 try {
                     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                    if (error) {
+                    if (error || !data?.session || !isAllowedEmail(data.session.user?.email)) {
+                        if (data?.session) {
+                            await supabaseClient.auth.signOut().catch(() => {});
+                        }
                         mostrarErrorModal("Correo o contraseña incorrectos.");
                         return;
                     }
-                    if (data && data.session) {
-                        document.getElementById('loginModal').classList.add('hidden');
-                        await fetchUserRoleAndInit(data.session.user);
-                    }
+
+                    localStorage.setItem('fzboard_session_policy', SESSION_POLICY_VERSION);
+                    localStorage.setItem('fzboard_session_email', data.session.user.email.toLowerCase());
+                    document.getElementById('loginModal').classList.add('hidden');
+                    await fetchUserRoleAndInit(data.session.user);
                 } catch (err) {
                     console.error("Error en login:", err);
                     mostrarErrorModal("Ocurrió un error al intentar iniciar sesión.");
@@ -369,65 +425,140 @@
 
         function mostrarErrorModal(mensaje) {
             document.getElementById('errorMessage').textContent = mensaje;
-            // FIX redundancia: los iconos del modal ya fueron renderizados al cargar
             document.getElementById('errorModal').classList.remove('hidden');
         }
         function cerrarErrorModal() {
             document.getElementById('errorModal').classList.add('hidden');
         }
 
-        // FIX #3: eliminada la comprobación manual `hasLocalSession` (redundante y frágil)
-async function initAuth() {
-    renderProjects();
-
-    if (!navigator.onLine) {
-        return;
-    }
-
-    try {
-        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-        if (!session || sessionError) {
-            document.getElementById('loginModal').classList.remove('hidden');
-        } else {
-            await fetchUserRoleAndInit(session.user);
-        }
-    } catch (e) {
-        console.log("Sin conexión a internet, operando en modo local:", e);
-    }
-}
-
-async function fetchUserRoleAndInit(user) {
-    const previousRole = currentUserRole;
-    try {
-        const { data, error } = await supabaseClient
-            .from('user_profiles')
-            .select('role')
-            .eq('email', user.email)
-            .single();
-        if (!error && data && data.role) {
-            currentUserRole = data.role;
-            localStorage.setItem('fzboard_user_role', currentUserRole);
-        }
-    } catch (err) {
-        console.log("Error obteniendo rol, usando rol local:", err);
-    }
-    if (currentUserRole !== previousRole) {
-        renderProjects();
-    }
-}
-
-
-        async function cerrarSesionSupabase() {
+        async function clearLocalAuthState() {
+            currentUserRole = null;
+            isReorderMode = false;
             localStorage.removeItem('fzboard_user_role');
-            if (supabaseClient) {
-                await supabaseClient.auth.signOut();
-            }
+            localStorage.removeItem('fzboard_session_policy');
+            localStorage.removeItem('fzboard_session_email');
+
+            Object.keys(localStorage).forEach((key) => {
+                if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+                    localStorage.removeItem(key);
+                }
+            });
+
             document.getElementById('projectsContainer').innerHTML = '';
             document.getElementById('loginModal').classList.remove('hidden');
-            currentUserRole = null;
         }
 
-        // FIX #11: eliminado el guard `if (btn)` (el elemento siempre existe en el HTML)
+        async function forceSignOut(reasonMessage) {
+            if (isEnforcingLogout) return;
+            isEnforcingLogout = true;
+            try {
+                await clearLocalAuthState();
+                if (supabaseClient) {
+                    await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => {});
+                    if (navigator.onLine) {
+                        await supabaseClient.auth.signOut().catch(() => {});
+                    }
+                }
+                if (reasonMessage) {
+                    mostrarErrorModal(reasonMessage);
+                }
+            } finally {
+                isEnforcingLogout = false;
+            }
+        }
+
+        async function validateActiveSession({ requireOnlineCheck = false } = {}) {
+            if (!supabaseClient) return true;
+
+            const savedPolicy = localStorage.getItem('fzboard_session_policy');
+            const savedEmail = (localStorage.getItem('fzboard_session_email') || '').toLowerCase();
+
+            try {
+                const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+                const sessionEmail = session?.user?.email || '';
+
+                if (!session || sessionError || !isAllowedEmail(sessionEmail)) {
+                    await forceSignOut(
+                        sessionEmail
+                            ? 'El correo de acceso cambió. Inicia sesión nuevamente con GTE@tda151.com.'
+                            : null
+                    );
+                    return false;
+                }
+
+                if (savedPolicy !== SESSION_POLICY_VERSION || (savedEmail && savedEmail !== ALLOWED_EMAIL)) {
+                    await forceSignOut('Se actualizó el correo de acceso. Inicia sesión nuevamente con GTE@tda151.com.');
+                    return false;
+                }
+
+                if (requireOnlineCheck && navigator.onLine && typeof supabaseClient.auth.getUser === 'function') {
+                    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+                    const freshEmail = userData?.user?.email || sessionEmail;
+                    if (userError || !isAllowedEmail(freshEmail)) {
+                        await forceSignOut('Tu sesión ya no es válida con el correo anterior. Ingresa con GTE@tda151.com.');
+                        return false;
+                    }
+                }
+
+                localStorage.setItem('fzboard_session_policy', SESSION_POLICY_VERSION);
+                localStorage.setItem('fzboard_session_email', sessionEmail.toLowerCase());
+                document.getElementById('loginModal').classList.add('hidden');
+                await fetchUserRoleAndInit(session.user);
+                return true;
+            } catch (e) {
+                console.error("Error validando sesión:", e);
+                return false;
+            }
+        }
+
+        async function initAuth() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session || !isAllowedEmail(session.user?.email)) {
+                await clearLocalAuthState();
+                return;
+            }
+
+            currentUserRole = localStorage.getItem('fzboard_user_role') || 'gerencial';
+            renderProjects();
+            await validateActiveSession({ requireOnlineCheck: navigator.onLine });
+        }
+
+        async function fetchUserRoleAndInit(user) {
+            if (!isAllowedEmail(user?.email)) {
+                await forceSignOut('Correo no autorizado. Usa GTE@tda151.com.');
+                return;
+            }
+
+            const previousRole = currentUserRole;
+            if (!currentUserRole) {
+                currentUserRole = localStorage.getItem('fzboard_user_role') || 'gerencial';
+            }
+
+            if (navigator.onLine) {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('user_profiles')
+                        .select('role')
+                        .eq('email', user.email)
+                        .single();
+                    if (!error && data && data.role) {
+                        currentUserRole = data.role;
+                        localStorage.setItem('fzboard_user_role', currentUserRole);
+                    }
+                } catch (err) {
+                    console.log("Error obteniendo rol, usando rol local:", err);
+                }
+            }
+
+            if (currentUserRole !== previousRole || !document.getElementById('projectsContainer').innerHTML.trim()) {
+                renderProjects();
+            }
+        }
+
+        async function cerrarSesionSupabase() {
+            await forceSignOut();
+        }
+
         function toggleReorderMode() {
             isReorderMode = !isReorderMode;
             const btn = document.getElementById('toggleReorderBtn');
@@ -458,10 +589,8 @@ async function fetchUserRoleAndInit(user) {
         function renderProjects() {
             const container = document.getElementById('projectsContainer');
             const searchTerm = searchInputEl ? searchInputEl.value.toLowerCase() : '';
-            // FIX #7: eliminada la rama inalcanzable `currentUserRole === null`
             const allowedProjectIds = ROLE_PERMISSIONS[currentUserRole] || [];
             const predefinedIds = PREDEFINED_CATALOG.map(item => item.id);
-            // FIX #5: eliminado `matchesCat` (activeCategory nunca cambiaba)
             const filtered = projects.filter(p => {
                 const matchesRole = !predefinedIds.includes(p.id) || allowedProjectIds.includes(p.id);
                 const matchesSearch = p.title.toLowerCase().includes(searchTerm) ||
@@ -493,11 +622,8 @@ async function fetchUserRoleAndInit(user) {
             }
 
             htmlContent += filtered.map(p => {
-                // FIX #9: se eliminó `formatUrl` (ambas ramas devolvían lo mismo)
                 const formattedUrl = p.url || '#';
-
                 const clickAction = isReorderMode ? '' : `window.location.href='${formattedUrl}'`;
-
                 const cardClasses = isReorderMode
                     ? 'bg-app-card dark:bg-darkapp-card rounded-2xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex flex-col justify-between transition-all duration-200 relative select-none ring-2 ring-app-brand'
                     : 'bg-app-card dark:bg-darkapp-card rounded-2xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex flex-col justify-between group hover:shadow-md transition-all duration-200 cursor-pointer select-none';
@@ -506,9 +632,6 @@ async function fetchUserRoleAndInit(user) {
                 const isFirst = globalIndex === 0;
                 const isLast = globalIndex === projects.length - 1;
 
-                // FIX #6: eliminado `isEmoji` (todos los iconos son Lucide, nunca emojis)
-                // FIX #2: un solo atributo `class`; se añaden las utilidades condicionales dentro del mismo
-                // FIX #12: eliminado `onclick="event.stopPropagation()"` (en modo reorder el padre no tiene handler)
                 return `
                     <div onclick="${clickAction}" class="${cardClasses}">
                         <div>
@@ -555,7 +678,6 @@ async function fetchUserRoleAndInit(user) {
 
         function renderCatalogList() {
             const catalogContainer = document.getElementById('catalogContainer');
-            // FIX #4 / #7: misma fuente de permisos que `renderProjects` (un solo fallback)
             const allowedProjectIds = ROLE_PERMISSIONS[currentUserRole] || [];
             const catalogForUser = PREDEFINED_CATALOG.filter(item => allowedProjectIds.includes(item.id));
 
@@ -570,7 +692,6 @@ async function fetchUserRoleAndInit(user) {
                 return;
             }
 
-            // FIX #6: eliminado `isEmoji` también aquí
             catalogContainer.innerHTML = catalogForUser.map(item => {
                 const isAdded = projects.some(p => p.id === item.id);
 
@@ -641,7 +762,6 @@ async function fetchUserRoleAndInit(user) {
                 localStorage.setItem('theme', 'light');
                 if (themeMeta) themeMeta.setAttribute('content', '#F5F7FA');
             }
-            // FIX redundancia: se elimina `lucide.createIcons()` aquí (ningún icono cambia)
         }
 
         function initTheme() {
@@ -656,8 +776,6 @@ async function fetchUserRoleAndInit(user) {
         if (searchInputEl) {
             searchInputEl.addEventListener('input', renderProjects);
         }
-
-        // FIX #8: eliminado el handler `popstate` (nunca se hacía pushState → jamás se disparaba)
     </script>
 </body>
 </html>
