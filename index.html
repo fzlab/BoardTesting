@@ -345,7 +345,7 @@
                 supabaseClient.auth.onAuthStateChange((event, session) => {
                     if (isEnforcingLogout) return;
                     if (!session || !isAllowedEmail(session.user?.email)) {
-                        forceSignOut('Tu sesión anterior ha cerrado. Inicia sesión con GTE@tda151.com.');
+                        forceSignOut('Tu sesión anterior se ha cerrado. Inicia sesión con las nuevas credenciales.');
                     }
                 });
             }
