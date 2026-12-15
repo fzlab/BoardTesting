@@ -93,7 +93,7 @@
             <form id="loginForm" class="space-y-4">
                 <div>
                     <label class="block text-[11px] font-semibold text-app-sub dark:text-darkapp-sub mb-1.5">Correo electrónico</label>
-                    <input type="email" id="loginEmail" required placeholder="GTE@tda151.com"
+                    <input type="email" id="loginEmail" required placeholder="email"
                         class="w-full px-3 py-2.5 bg-app-bg dark:bg-slate-900/50 rounded-xl border-none text-xs text-app-title dark:text-darkapp-title placeholder-app-sub/50 focus:outline-none focus:ring-2 focus:ring-app-brand/20 font-medium transition-all">
                 </div>
                 <div>
@@ -345,7 +345,7 @@
                 supabaseClient.auth.onAuthStateChange((event, session) => {
                     if (isEnforcingLogout) return;
                     if (!session || !isAllowedEmail(session.user?.email)) {
-                        forceSignOut('Tu sesión anterior se ha cerrado. Inicia sesión con las nuevas credenciales.');
+                        forceSignOut('Tu sesión anterior ya no es válida. Ingresa con las nuevas credenciales.');
                     }
                 });
             }
@@ -393,7 +393,7 @@
                 const password = document.getElementById('loginPassword').value;
 
                 if (!isAllowedEmail(email)) {
-                    mostrarErrorModal("Este correo no está autorizado para ingresar. Usa GTE@tda151.com.");
+                    mostrarErrorModal("Este correo no está autorizado para ingresar.");
                     return;
                 }
 
@@ -480,14 +480,14 @@
                 if (!session || sessionError || !isAllowedEmail(sessionEmail)) {
                     await forceSignOut(
                         sessionEmail
-                            ? 'El correo de acceso cambió. Inicia sesión nuevamente con GTE@tda151.com.'
+                            ? 'Los datos de acceso cambiaron. Inicia sesión con las nuevas credenciales.'
                             : null
                     );
                     return false;
                 }
 
                 if (savedPolicy !== SESSION_POLICY_VERSION || (savedEmail && savedEmail !== ALLOWED_EMAIL)) {
-                    await forceSignOut('Se actualizó el correo de acceso. Inicia sesión nuevamente con GTE@tda151.com.');
+                    await forceSignOut('Se actualizaron los datos de acceso. Inicia sesión con las nuevas credenciales.');
                     return false;
                 }
 
@@ -495,7 +495,7 @@
                     const { data: userData, error: userError } = await supabaseClient.auth.getUser();
                     const freshEmail = userData?.user?.email || sessionEmail;
                     if (userError || !isAllowedEmail(freshEmail)) {
-                        await forceSignOut('Tu sesión ya no es válida con el correo anterior. Ingresa con GTE@tda151.com.');
+                        await forceSignOut('Tu sesión ya no es válida. Ingresa con las nuevas credenciales.');
                         return false;
                     }
                 }
@@ -525,7 +525,7 @@
 
         async function fetchUserRoleAndInit(user) {
             if (!isAllowedEmail(user?.email)) {
-                await forceSignOut('Correo no autorizado. Usa GTE@tda151.com.');
+                await forceSignOut('Correo no autorizado.');
                 return;
             }
 
