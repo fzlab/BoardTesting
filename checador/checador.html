@@ -37,6 +37,8 @@ darkapp: { bg: '#0F172A', card: '#1E293B', border: '#334155', title: '#F8FAFC', 
 </script>
 <style>
 ::-webkit-scrollbar { display: none; }
+.picker-col::-webkit-scrollbar { display: none; }
+.picker-col { -ms-overflow-style: none; scrollbar-width: none; }
 html {
 min-height: 100dvh;
 overflow-x: clip;
@@ -266,6 +268,59 @@ Volver a mi perfil
 </div>
 <p class="text-xs text-app-sub dark:text-darkapp-sub mb-4">Selecciona al Miniser para registrar su checada.</p>
 <div id="switchUserList" class="max-h-60 overflow-y-auto flex flex-col gap-2"></div>
+</div>
+</div>
+<!-- MODAL: Editar Hora Manual (Glassmorphism + Selector Hora / Min / AM-PM) -->
+<div id="modalEditTime" onclick="if(event.target === this) closeEditTimeModal()" class="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md fade-in hidden">
+<div class="bg-white/80 dark:bg-slate-900/85 backdrop-blur-2xl w-full max-w-sm rounded-3xl p-6 shadow-2xl slide-up border border-white/30 dark:border-slate-700/40 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+<i data-lucide="clock" class="w-4 h-4"></i>
+</div>
+<div>
+<h3 id="editTimeModalTitle" class="text-base font-bold text-app-title dark:text-darkapp-title leading-tight">Hora de registro</h3>
+<p id="editTimeOriginalSubtitle" class="text-[11px] font-medium text-app-sub dark:text-darkapp-sub">Actual: --:-- --</p>
+</div>
+</div>
+<button type="button" onclick="closeEditTimeModal()" class="p-1.5 text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title rounded-xl transition-colors cursor-pointer">
+<i data-lucide="x" class="w-5 h-5"></i>
+</button>
+</div>
+<div class="bg-white/60 dark:bg-slate-800/60 border border-white/30 dark:border-slate-700/40 rounded-2xl px-4 py-3 flex items-center justify-between">
+<div>
+<span class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub block">Hora elegida</span>
+<span id="editTimeChosenDisplay" class="text-xl font-extrabold text-teal-600 dark:text-teal-400 tracking-tight">12:00 PM</span>
+</div>
+<button type="button" onclick="setEditTimeToNow()" class="px-3.5 py-1.5 rounded-full bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 font-bold text-xs transition-colors cursor-pointer">
+Ahora
+</button>
+</div>
+<div class="grid grid-cols-3 gap-2.5 bg-white/50 dark:bg-slate-800/50 border border-white/25 dark:border-slate-700/40 rounded-2xl p-3">
+<div class="flex flex-col items-center">
+<span class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub mb-2">Hora</span>
+<div id="pickerHourColumn" class="picker-col flex flex-col items-center gap-1 max-h-44 overflow-y-auto w-full py-1"></div>
+</div>
+<div class="flex flex-col items-center">
+<span class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub mb-2">Min</span>
+<div id="pickerMinuteColumn" class="picker-col flex flex-col items-center gap-1 max-h-44 overflow-y-auto w-full py-1"></div>
+</div>
+<div class="flex flex-col items-center">
+<span class="text-[10px] font-bold uppercase tracking-wider text-app-sub dark:text-darkapp-sub mb-2">Periodo</span>
+<div class="flex flex-col items-center justify-center gap-2 flex-1 w-full py-1">
+<button type="button" id="btnPeriodAM" onclick="selectEditPeriod('AM')" class="w-full py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer">AM</button>
+<button type="button" id="btnPeriodPM" onclick="selectEditPeriod('PM')" class="w-full py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer">PM</button>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 pt-1">
+<button type="button" onclick="closeEditTimeModal()" class="flex-1 py-2.5 px-4 bg-transparent text-app-sub dark:text-darkapp-sub hover:text-app-title dark:hover:text-darkapp-title hover:bg-slate-500/10 rounded-xl font-bold text-xs transition-all cursor-pointer">
+Cancelar
+</button>
+<button type="button" onclick="submitManualTimeEdit()" class="flex-1 py-2.5 px-4 bg-transparent text-teal-600 dark:text-teal-400 hover:bg-teal-500/10 rounded-xl font-bold text-xs transition-all cursor-pointer">
+Guardar
+</button>
+</div>
 </div>
 </div>
 <!-- MODAL: Resultado OCR / Registro -->
@@ -561,6 +616,8 @@ let isSyncing = false;
 let pendingBlobUrls = {};
 let ocrPreviewBlobUrl = null;
 let realtimeInitialized = false;
+let editingRecordContext = null; // { recordId, isPending, type, label, originalTimestamp, date, employeeId }
+let pickerState = { hour12: 12, minute: 0, period: 'AM' };
 const CHECK_TYPES = [
 { id: 'entry', label: 'Ingreso', icon: 'check', color: 'text-emerald-500' },
 { id: 'lunch_out', label: 'Salida a comer', icon: 'utensils', color: 'text-emerald-500' },
@@ -598,6 +655,7 @@ return `<img src="${escapeHtml(user.photoUrl)}" onerror="this.replaceWith(Object
 // ============================================================================
 document.addEventListener('DOMContentLoaded', async () => {
 initServiceWorker();
+initTimePickerColumns();
 if (window.lucide) lucide.createIcons();
 updateClock();
 setInterval(updateClock, 1000);
@@ -1058,6 +1116,214 @@ if (window.lucide) lucide.createIcons({ root: modal });
 function closeCustomAlert() {
 document.getElementById('customAlertModal').classList.add('hidden');
 }
+// ============================================================================
+// EDICIÓN MANUAL DE HORA DE REGISTRO
+// ============================================================================
+function initTimePickerColumns() {
+const hourCol = document.getElementById('pickerHourColumn');
+const minCol = document.getElementById('pickerMinuteColumn');
+if (!hourCol || !minCol) return;
+const hours = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+hourCol.innerHTML = hours.map((h) => {
+const label = String(h).padStart(2, '0');
+return `<button type="button" data-hour="${h}" onclick="selectEditHour(${h})" class="picker-hour-btn w-full py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer">${label}</button>`;
+}).join('');
+let minsHtml = '';
+for (let m = 0; m < 60; m++) {
+const label = String(m).padStart(2, '0');
+minsHtml += `<button type="button" data-minute="${m}" onclick="selectEditMinute(${m})" class="picker-min-btn w-full py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer">${label}</button>`;
+}
+minCol.innerHTML = minsHtml;
+}
+function syncTimePickerUI() {
+const hourBtns = document.querySelectorAll('.picker-hour-btn');
+const activeClass = 'bg-teal-600 dark:bg-teal-500 text-white font-extrabold shadow-sm';
+const idleClass = 'text-app-title dark:text-darkapp-title hover:bg-teal-500/10';
+hourBtns.forEach((btn) => {
+const h = Number(btn.getAttribute('data-hour'));
+btn.className = `picker-hour-btn w-full py-1.5 rounded-full text-xs transition-all cursor-pointer ${h === pickerState.hour12 ? activeClass : idleClass}`;
+if (h === pickerState.hour12) {
+btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+});
+const minBtns = document.querySelectorAll('.picker-min-btn');
+minBtns.forEach((btn) => {
+const m = Number(btn.getAttribute('data-minute'));
+btn.className = `picker-min-btn w-full py-1.5 rounded-full text-xs transition-all cursor-pointer ${m === pickerState.minute ? activeClass : idleClass}`;
+if (m === pickerState.minute) {
+btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+});
+const btnAM = document.getElementById('btnPeriodAM');
+const btnPM = document.getElementById('btnPeriodPM');
+if (btnAM && btnPM) {
+btnAM.className = `w-full py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer ${pickerState.period === 'AM' ? activeClass : 'bg-white/70 dark:bg-slate-900/70 text-app-title dark:text-darkapp-title hover:bg-teal-500/10'}`;
+btnPM.className = `w-full py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer ${pickerState.period === 'PM' ? activeClass : 'bg-white/70 dark:bg-slate-900/70 text-app-title dark:text-darkapp-title hover:bg-teal-500/10'}`;
+}
+const chosenEl = document.getElementById('editTimeChosenDisplay');
+if (chosenEl) {
+chosenEl.textContent = `${String(pickerState.hour12).padStart(2, '0')}:${String(pickerState.minute).padStart(2, '0')} ${pickerState.period}`;
+}
+}
+function selectEditHour(h) {
+pickerState.hour12 = h;
+syncTimePickerUI();
+}
+function selectEditMinute(m) {
+pickerState.minute = m;
+syncTimePickerUI();
+}
+function selectEditPeriod(period) {
+pickerState.period = period;
+syncTimePickerUI();
+}
+function setEditTimeToNow() {
+const now = new Date();
+const h24 = now.getHours();
+pickerState.period = h24 >= 12 ? 'PM' : 'AM';
+pickerState.hour12 = h24 % 12 === 0 ? 12 : h24 % 12;
+pickerState.minute = now.getMinutes();
+syncTimePickerUI();
+}
+function openEditRecordTimeModal(recordId) {
+const rec = todayRecords.find(r => String(r.id) === String(recordId));
+if (!rec) return;
+const typeInfo = CHECK_TYPES.find(t => t.id === rec.type);
+const label = typeInfo ? typeInfo.label : rec.type;
+editingRecordContext = {
+recordId: rec.id,
+isPending: !!rec.isPending,
+type: rec.type,
+label,
+originalTimestamp: rec.timestamp,
+date: rec.date,
+employeeId: rec.employeeId
+};
+const d = new Date(rec.timestamp);
+const h24 = d.getHours();
+pickerState = {
+period: h24 >= 12 ? 'PM' : 'AM',
+hour12: h24 % 12 === 0 ? 12 : h24 % 12,
+minute: d.getMinutes()
+};
+document.getElementById('editTimeModalTitle').textContent = `Hora de ${label.toLowerCase()}`;
+document.getElementById('editTimeOriginalSubtitle').textContent = `Hora original: ${formatTime(rec.timestamp)}`;
+const modal = document.getElementById('modalEditTime');
+modal.classList.remove('hidden');
+if (window.lucide) lucide.createIcons({ root: modal });
+syncTimePickerUI();
+}
+function closeEditTimeModal() {
+document.getElementById('modalEditTime').classList.add('hidden');
+editingRecordContext = null;
+}
+function buildUpdatedTimestampFromPicker(originalIso, dateStr) {
+const baseDate = originalIso ? new Date(originalIso) : new Date();
+if (isNaN(baseDate.getTime()) && dateStr) {
+const [y, m, d] = dateStr.split('-').map(Number);
+baseDate.setFullYear(y, (m || 1) - 1, d || 1);
+}
+let hours24 = pickerState.hour12 % 12;
+if (pickerState.period === 'PM') {
+hours24 += 12;
+}
+const updated = new Date(baseDate.getTime());
+updated.setHours(hours24, pickerState.minute, 0, 0);
+return updated;
+}
+async function persistEditedTimeInLocalCaches(ctx, persistedTimestamp) {
+todayRecords = todayRecords
+.map(r => String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r)
+.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+weekRecords = weekRecords
+.map(r => String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r)
+.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+const now = new Date();
+const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const targetDateStr = ctx.date || todayStr;
+const empId = ctx.employeeId || viewingUserId;
+if (empId) {
+const todayCacheKey = `today_${empId}_${targetDateStr}`;
+const cachedToday = (await getReadCache(todayCacheKey)) || [];
+const updatedTodayCache = cachedToday.map(r =>
+String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r
+);
+await setReadCache(todayCacheKey, updatedTodayCache);
+const { monday, sunday } = getWeekData(currentWeekOffset);
+const startStr = `${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,'0')}-${String(monday.getDate()).padStart(2,'0')}`;
+const endStr = `${sunday.getFullYear()}-${String(sunday.getMonth()+1).padStart(2,'0')}-${String(sunday.getDate()).padStart(2,'0')}`;
+const weekCacheKey = `week_${empId}_${startStr}_${endStr}`;
+const cachedWeek = (await getReadCache(weekCacheKey)) || [];
+const updatedWeekCache = cachedWeek.map(r =>
+String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r
+);
+await setReadCache(weekCacheKey, updatedWeekCache);
+}
+}
+async function submitManualTimeEdit() {
+if (!editingRecordContext) return;
+const ctx = { ...editingRecordContext };
+const newDateObj = buildUpdatedTimestampFromPicker(ctx.originalTimestamp, ctx.date);
+const newIsoTimestamp = newDateObj.toISOString();
+const originalFormatted = formatTime(ctx.originalTimestamp);
+const manualFormatted = formatTime(newIsoTimestamp);
+const confirmed = await showCustomConfirm({
+title: 'Confirmar modificación de hora',
+message: `Se modificará la hora de ${ctx.label} pasando de "${originalFormatted}" a "${manualFormatted}".\n\n¿Deseas guardar este cambio?`,
+confirmText: 'Guardar',
+cancelText: 'Cancelar',
+confirmColor: 'green',
+cancelColor: 'red',
+icon: 'clock'
+});
+if (!confirmed) return;
+const loader = document.getElementById('ocrLoader');
+const loaderText = document.getElementById('loaderText');
+loaderText.textContent = 'Actualizando hora de registro...';
+loader.classList.remove('hidden');
+let finalTimestamp = newIsoTimestamp;
+try {
+if (ctx.isPending) {
+const pendingItem = pendingRecords.find(p => String(p.localId) === String(ctx.recordId));
+if (pendingItem) {
+pendingItem.timestamp = newIsoTimestamp;
+await dbPut(STORE_PENDING, pendingItem);
+await refreshPendingRecords();
+}
+await persistEditedTimeInLocalCaches(ctx, finalTimestamp);
+} else {
+if (!navigator.onLine || !supabaseClient) {
+showCustomAlert('Sin conexión. No se puede actualizar un registro ya subido hasta recuperar la conexión.');
+return;
+}
+const { data: updatedRows, error } = await supabaseClient
+.from('registros')
+.update({ timestamp: newIsoTimestamp })
+.eq('id', ctx.recordId)
+.select('id, timestamp');
+if (error) {
+showCustomAlert('No se pudo actualizar la hora en la base de datos: ' + error.message);
+return;
+}
+if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+showCustomAlert('No se guardó el cambio en la base de datos (sin filas actualizadas o permiso denegado por RLS).');
+return;
+}
+finalTimestamp = updatedRows[0].timestamp || newIsoTimestamp;
+await persistEditedTimeInLocalCaches(ctx, finalTimestamp);
+}
+closeEditTimeModal();
+renderRecordsUI();
+renderWeeklySchedule();
+await Promise.all([loadTodayRecords(), loadWeeklySchedule()]);
+showCustomAlert(`Hora actualizada de "${originalFormatted}" a "${formatTime(finalTimestamp)}".`, 'success');
+} catch (err) {
+console.error('Error al modificar la hora manualmente:', err);
+showCustomAlert(err?.message || 'Ocurrió un error al actualizar la hora.');
+} finally {
+loader.classList.add('hidden');
+}
+}
 async function deleteCurrentRecord() {
 if (!currentViewingRecordId) return;
 const recToDelete = todayRecords.find(r => String(r.id) === String(currentViewingRecordId));
@@ -1165,12 +1431,20 @@ rightAction = `<div class="flex items-center gap-1"><button type="button" onclic
 } else {
 rightAction = '';
 }
-const subtitle = record
-? (isPending
-? `${formatTime(record.timestamp)} · <span class="text-amber-600 dark:text-amber-400 font-semibold">Pendiente de subir</span>`
-: formatTime(record.timestamp))
-: (canRegister ? ' ' : 'Pendiente');
-list.innerHTML += `<div class="flex items-center gap-4 py-3 border-b border-app-border/30 dark:border-darkapp-border/30 last:border-0">${leftIcon}<div class="flex-1"><h4 class="font-bold text-[15px] ${canRegister ? 'text-app-brand dark:text-teal-400' : 'text-app-title dark:text-darkapp-title'}">${type.label}</h4><p class="text-[12px] text-app-sub dark:text-darkapp-sub mt-0.5">${subtitle}</p></div>${rightAction}</div>`;
+let timeRowHTML = '';
+if (record) {
+const pendingSuffix = isPending
+? ' · <span class="text-amber-600 dark:text-amber-400 font-semibold">Pendiente de subir</span>'
+: '';
+const editPenBtn = viewingUserId
+? `<button type="button" onclick="this.blur(); openEditRecordTimeModal('${escapeHtml(String(record.id))}')" onpointerup="this.blur()" ontouchend="this.blur()" class="bg-transparent text-app-sub dark:text-darkapp-sub hover:text-app-brand dark:hover:text-teal-400 hover:bg-app-brand/10 dark:hover:bg-teal-500/10 p-1 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center" title="Editar hora" aria-label="Editar hora de ${escapeHtml(type.label)}"><i data-lucide="square-pen" class="w-3.5 h-3.5"></i></button>`
+: '';
+timeRowHTML = `<div class="flex items-center gap-1.5 mt-0.5"><p class="text-[12px] text-app-sub dark:text-darkapp-sub">${formatTime(record.timestamp)}${pendingSuffix}</p>${editPenBtn}</div>`;
+} else {
+const fallbackSubtitle = canRegister ? ' ' : 'Pendiente';
+timeRowHTML = `<p class="text-[12px] text-app-sub dark:text-darkapp-sub mt-0.5">${fallbackSubtitle}</p>`;
+}
+list.innerHTML += `<div class="flex items-center gap-4 py-3 border-b border-app-border/30 dark:border-darkapp-border/30 last:border-0">${leftIcon}<div class="flex-1"><h4 class="font-bold text-[15px] ${canRegister ? 'text-app-brand dark:text-teal-400' : 'text-app-title dark:text-darkapp-title'}">${type.label}</h4>${timeRowHTML}</div>${rightAction}</div>`;
 });
 if (window.lucide) lucide.createIcons();
 }
@@ -2009,10 +2283,12 @@ function closeAll() {
 document.getElementById('overlay').classList.add('hidden');
 document.getElementById('settingsMenu').classList.add('hidden');
 document.getElementById('modalSwitchUser').classList.add('hidden');
+document.getElementById('modalEditTime').classList.add('hidden');
 document.getElementById('modalPhoto').classList.add('hidden');
 document.getElementById('modalOCRResult').classList.add('hidden');
 document.getElementById('customConfirmModal').classList.add('hidden');
 document.getElementById('customAlertModal').classList.add('hidden');
+editingRecordContext = null;
 if (ocrPreviewBlobUrl) {
 URL.revokeObjectURL(ocrPreviewBlobUrl);
 ocrPreviewBlobUrl = null;
