@@ -616,7 +616,7 @@ let isSyncing = false;
 let pendingBlobUrls = {};
 let ocrPreviewBlobUrl = null;
 let realtimeInitialized = false;
-let editingRecordContext = null; // { recordId, isPending, type, label, originalTimestamp, date, employeeId }
+let editingRecordContext = null; // { recordId, isPending, type, label, originalTimestamp, date, employeeId, photo, ocrName, ocrDate }
 let pickerState = { hour12: 12, minute: 0, period: 'AM' };
 const CHECK_TYPES = [
 { id: 'entry', label: 'Ingreso', icon: 'check', color: 'text-emerald-500' },
@@ -991,8 +991,27 @@ updateUIForUser();
 await Promise.all([loadTodayRecords(), loadWeeklySchedule()]);
 }
 // ============================================================================
-// REGISTROS DEL DÍA (CON CACHÉ OFFLINE)
+// REGISTROS DEL DÍA (CON CACHÉ OFFLINE + DEDUPLICACIÓN POR TIPO)
 // ============================================================================
+function deduplicateRecordsByType(records) {
+const latestByType = new Map();
+records.forEach((rec) => {
+const key = rec.type || String(rec.id);
+const existing = latestByType.get(key);
+if (!existing) {
+latestByType.set(key, rec);
+return;
+}
+const existingTime = new Date(existing.timestamp).getTime();
+const currentTime = new Date(rec.timestamp).getTime();
+if (currentTime > existingTime) {
+latestByType.set(key, rec);
+} else if (currentTime === existingTime && !rec.isPending && existing.isPending) {
+latestByType.set(key, rec);
+}
+});
+return Array.from(latestByType.values()).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+}
 async function loadTodayRecords() {
 if (!viewingUserId) {
 todayRecords = [];
@@ -1049,8 +1068,7 @@ ocrName: p.ocrName,
 ocrDate: p.ocrDate,
 isPending: true
 }));
-todayRecords = [...serverRecords, ...pendingToday]
-.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+todayRecords = deduplicateRecordsByType([...serverRecords, ...pendingToday]);
 renderRecordsUI();
 }
 let customConfirmResolver = null;
@@ -1197,7 +1215,10 @@ type: rec.type,
 label,
 originalTimestamp: rec.timestamp,
 date: rec.date,
-employeeId: rec.employeeId
+employeeId: rec.employeeId,
+photo: rec.photo || null,
+ocrName: rec.ocrName || null,
+ocrDate: rec.ocrDate || null
 };
 const d = new Date(rec.timestamp);
 const h24 = d.getHours();
@@ -1231,33 +1252,69 @@ const updated = new Date(baseDate.getTime());
 updated.setHours(hours24, pickerState.minute, 0, 0);
 return updated;
 }
-async function persistEditedTimeInLocalCaches(ctx, persistedTimestamp) {
-todayRecords = todayRecords
-.map(r => String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r)
-.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-weekRecords = weekRecords
-.map(r => String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r)
-.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+async function upsertEditedRecordInLocalCaches(ctx, persistedTimestamp, persistedId) {
 const now = new Date();
 const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 const targetDateStr = ctx.date || todayStr;
 const empId = ctx.employeeId || viewingUserId;
+const targetId = persistedId != null ? persistedId : ctx.recordId;
+const updatedToday = todayRecords.filter(r => String(r.id) !== String(ctx.recordId) && r.type !== ctx.type);
+updatedToday.push({
+id: targetId,
+employeeId: empId,
+type: ctx.type,
+timestamp: persistedTimestamp,
+date: targetDateStr,
+photo: ctx.photo || null,
+ocrName: ctx.ocrName || null,
+ocrDate: ctx.ocrDate || null,
+isPending: !!ctx.isPending
+});
+todayRecords = deduplicateRecordsByType(updatedToday);
+
+const updatedWeek = weekRecords.filter(r => !(r.date === targetDateStr && r.type === ctx.type) && String(r.id) !== String(ctx.recordId));
+updatedWeek.push({
+id: targetId,
+employeeId: empId,
+type: ctx.type,
+timestamp: persistedTimestamp,
+date: targetDateStr,
+isPending: !!ctx.isPending
+});
+weekRecords = updatedWeek.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
 if (empId) {
 const todayCacheKey = `today_${empId}_${targetDateStr}`;
 const cachedToday = (await getReadCache(todayCacheKey)) || [];
-const updatedTodayCache = cachedToday.map(r =>
-String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r
-);
-await setReadCache(todayCacheKey, updatedTodayCache);
+const filteredTodayCache = cachedToday.filter(r => String(r.id) !== String(ctx.recordId) && r.type !== ctx.type);
+filteredTodayCache.push({
+id: targetId,
+employeeId: empId,
+type: ctx.type,
+timestamp: persistedTimestamp,
+date: targetDateStr,
+photo: ctx.photo || null,
+ocrName: ctx.ocrName || null,
+ocrDate: ctx.ocrDate || null,
+isPending: false
+});
+await setReadCache(todayCacheKey, filteredTodayCache);
+
 const { monday, sunday } = getWeekData(currentWeekOffset);
 const startStr = `${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,'0')}-${String(monday.getDate()).padStart(2,'0')}`;
 const endStr = `${sunday.getFullYear()}-${String(sunday.getMonth()+1).padStart(2,'0')}-${String(sunday.getDate()).padStart(2,'0')}`;
 const weekCacheKey = `week_${empId}_${startStr}_${endStr}`;
 const cachedWeek = (await getReadCache(weekCacheKey)) || [];
-const updatedWeekCache = cachedWeek.map(r =>
-String(r.id) === String(ctx.recordId) ? { ...r, timestamp: persistedTimestamp } : r
-);
-await setReadCache(weekCacheKey, updatedWeekCache);
+const filteredWeekCache = cachedWeek.filter(r => !(r.date === targetDateStr && r.type === ctx.type) && String(r.id) !== String(ctx.recordId));
+filteredWeekCache.push({
+id: targetId,
+employeeId: empId,
+type: ctx.type,
+timestamp: persistedTimestamp,
+date: targetDateStr,
+isPending: false
+});
+await setReadCache(weekCacheKey, filteredWeekCache);
 }
 }
 async function submitManualTimeEdit() {
@@ -1265,6 +1322,10 @@ if (!editingRecordContext) return;
 const ctx = { ...editingRecordContext };
 const newDateObj = buildUpdatedTimestampFromPicker(ctx.originalTimestamp, ctx.date);
 const newIsoTimestamp = newDateObj.toISOString();
+const now = new Date();
+const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const targetDateStr = ctx.date || todayStr;
+const empId = ctx.employeeId || viewingUserId;
 const originalFormatted = formatTime(ctx.originalTimestamp);
 const manualFormatted = formatTime(newIsoTimestamp);
 const confirmed = await showCustomConfirm({
@@ -1282,6 +1343,7 @@ const loaderText = document.getElementById('loaderText');
 loaderText.textContent = 'Actualizando hora de registro...';
 loader.classList.remove('hidden');
 let finalTimestamp = newIsoTimestamp;
+let finalId = ctx.recordId;
 try {
 if (ctx.isPending) {
 const pendingItem = pendingRecords.find(p => String(p.localId) === String(ctx.recordId));
@@ -1290,27 +1352,58 @@ pendingItem.timestamp = newIsoTimestamp;
 await dbPut(STORE_PENDING, pendingItem);
 await refreshPendingRecords();
 }
-await persistEditedTimeInLocalCaches(ctx, finalTimestamp);
+await upsertEditedRecordInLocalCaches(ctx, finalTimestamp, finalId);
 } else {
 if (!navigator.onLine || !supabaseClient) {
 showCustomAlert('Sin conexión. No se puede actualizar un registro ya subido hasta recuperar la conexión.');
 return;
 }
-const { data: updatedRows, error } = await supabaseClient
+const { data: updatedRows, error: updateError } = await supabaseClient
 .from('registros')
 .update({ timestamp: newIsoTimestamp })
 .eq('id', ctx.recordId)
 .select('id, timestamp');
-if (error) {
-showCustomAlert('No se pudo actualizar la hora en la base de datos: ' + error.message);
-return;
-}
-if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
-showCustomAlert('No se guardó el cambio en la base de datos (sin filas actualizadas o permiso denegado por RLS).');
-return;
-}
+
+const updateSucceeded = !updateError && Array.isArray(updatedRows) && updatedRows.length > 0;
+if (updateSucceeded) {
 finalTimestamp = updatedRows[0].timestamp || newIsoTimestamp;
-await persistEditedTimeInLocalCaches(ctx, finalTimestamp);
+finalId = updatedRows[0].id;
+} else {
+console.warn('[EditTime] UPDATE no aplicó filas, intentando INSERT de reemplazo:', updateError);
+const { data: insertedRows, error: insertError } = await supabaseClient
+.from('registros')
+.insert([{
+employee_id: empId,
+tipo: ctx.type,
+timestamp: newIsoTimestamp,
+fecha: targetDateStr,
+foto_url: ctx.photo || null,
+ocr_nombre: ctx.ocrName || null,
+ocr_fecha: ctx.ocrDate || null
+}])
+.select('id, timestamp');
+
+if (insertError) {
+showCustomAlert('No se pudo guardar el cambio en la base de datos: ' + insertError.message);
+return;
+}
+
+if (Array.isArray(insertedRows) && insertedRows.length > 0) {
+finalTimestamp = insertedRows[0].timestamp || newIsoTimestamp;
+finalId = insertedRows[0].id;
+}
+
+if (ctx.recordId != null && String(ctx.recordId) !== String(finalId)) {
+const { error: deleteOldError } = await supabaseClient
+.from('registros')
+.delete()
+.eq('id', ctx.recordId);
+if (deleteOldError) {
+console.warn('[EditTime] No se pudo borrar el registro anterior tras insertar:', deleteOldError);
+}
+}
+}
+await upsertEditedRecordInLocalCaches(ctx, finalTimestamp, finalId);
 }
 closeEditTimeModal();
 renderRecordsUI();
@@ -1655,8 +1748,18 @@ timestamp: p.timestamp,
 date: p.date,
 isPending: true
 }));
-weekRecords = [...serverRecords, ...pendingInRange]
-.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+const combinedWeek = [...serverRecords, ...pendingInRange];
+const groupedByDay = new Map();
+combinedWeek.forEach((rec) => {
+const arr = groupedByDay.get(rec.date) || [];
+arr.push(rec);
+groupedByDay.set(rec.date, arr);
+});
+const dedupedWeek = [];
+groupedByDay.forEach((recsForDay) => {
+dedupedWeek.push(...deduplicateRecordsByType(recsForDay));
+});
+weekRecords = dedupedWeek.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 renderWeeklySchedule();
 }
 function renderWeeklySchedule() {
